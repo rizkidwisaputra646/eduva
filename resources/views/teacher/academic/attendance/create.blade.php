@@ -17,13 +17,13 @@
     </x-slot>
 
     <div class="max-w-2xl mx-auto">
-        <form method="POST" action="{{ route('teacher.academic.attendance.store') }}" class="bg-white rounded-2xl border border-gray-200 shadow-2xs p-6 space-y-5 text-xs">
+        <form method="POST" action="{{ route('teacher.academic.attendance.store') }}" x-data="{ selectedCourseId: {{ $selectedCourse?->id ?? 0 }} }" class="bg-white rounded-2xl border border-gray-200 shadow-2xs p-6 space-y-5 text-xs">
             @csrf
 
             <!-- Mata Pelajaran -->
             <div>
                 <label class="block font-semibold text-gray-700 mb-1.5">Mata Pelajaran <span class="text-rose-500">*</span></label>
-                <select name="course_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary text-xs">
+                <select name="course_id" x-model="selectedCourseId" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary text-xs">
                     @foreach($courses as $c)
                         <option value="{{ $c->id }}" {{ (isset($selectedCourse) && $selectedCourse->id === $c->id) ? 'selected' : '' }}>
                             {{ $c->title }} ({{ $c->students->count() }} Siswa)
@@ -59,7 +59,12 @@
             <!-- Deskripsi / Catatan Tambahan -->
             <div>
                 <label class="block font-semibold text-gray-700 mb-1.5">Petunjuk / Catatan untuk Siswa (Opsional)</label>
-                <textarea name="description" rows="3" placeholder="Tuliskan instruksi presensi mandiri atau informasi sesi pembelajaran..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary text-xs"></textarea>
+                <x-rich-editor
+                    name="description"
+                    :uploadUrl="$selectedCourse ? route('courses.rich-content-media.upload', $selectedCourse->id) : ''"
+                    uploadUrlBinding="selectedCourseId ? '/courses/' + selectedCourseId + '/rich-content-media' : ''"
+                    placeholder="Tuliskan instruksi presensi mandiri atau informasi sesi pembelajaran..."
+                />
             </div>
 
             <!-- Opsi Inisialisasi Presensi Seluruh Siswa -->

@@ -100,6 +100,24 @@ class EduvaRedesignAndExamFeaturesTest extends TestCase
         $this->actingAs($this->student)->get($mediaUrl)->assertStatus(200);
         $this->actingAs($this->unenrolledStudent)->get($mediaUrl)->assertStatus(403);
 
+        $sharedImage = UploadedFile::fake()->createWithContent('materi.png', $pngBytes);
+        $sharedUpload = $this->actingAs($this->otherTeacher)
+            ->postJson(route('courses.rich-content-media.upload', $this->course->id), ['image' => $sharedImage]);
+        $sharedUpload->assertStatus(403);
+
+        $sharedImage = UploadedFile::fake()->createWithContent('materi.png', $pngBytes);
+        $sharedUpload = $this->actingAs($this->teacher)
+            ->postJson(route('courses.rich-content-media.upload', $this->course->id), ['image' => $sharedImage]);
+        $sharedUpload->assertStatus(200)->assertJsonStructure(['url', 'filename']);
+        $sharedFilename = $sharedUpload->json('filename');
+        Storage::disk('local')->assertExists("rich-content-media/{$this->course->id}/{$sharedFilename}");
+        $sharedMediaUrl = route('courses.rich-content-media.show', [
+            'course' => $this->course->id,
+            'filename' => $sharedFilename,
+        ]);
+        $this->actingAs($this->student)->get($sharedMediaUrl)->assertStatus(200);
+        $this->actingAs($this->unenrolledStudent)->get($sharedMediaUrl)->assertStatus(403);
+
         // Enrolled student can upload essay image
         $studentImage = UploadedFile::fake()->createWithContent('jawaban.png', $pngBytes);
         $this->actingAs($this->student)
@@ -110,16 +128,78 @@ class EduvaRedesignAndExamFeaturesTest extends TestCase
 
     public function test_html_sanitizer_strips_xss_and_base64_while_preserving_rich_text_and_media(): void
     {
-        $dirty = '<p><strong>Hitung luas</strong><script>alert(1)</script> <img src="data:image/png;base64,AAA" /> <img src="/quiz-media/1/abc.png" onerror="alert(2)" style="width: 50%; position: fixed;" /></p>';
+        $dirty = '<h1>Materi</h1><h2>Bagian</h2><h3>Subbagian</h3><p style="text-align: center"><strong>Hitung luas</strong> <u>digarisbawahi</u> <s>dicoret</s><script>alert(1)</script> <img src="data:image/png;base64,AAA" /> <img src="/quiz-media/1/abc.png" onerror="alert(2)" style="width: 50%; position: fixed;" /></p><ol><li>Langkah satu</li></ol><ul><li>Poin</li></ul><blockquote>Catatan</blockquote><a href="javascript:alert(1)">Tautan berbahaya</a><a href="https://eduva.id" target="_blank">Tautan aman</a><table><tbody><tr><th>Konsep</th><td>Rumus</td></tr></tbody></table>';
         $clean = HtmlSanitizer::sanitize($dirty);
 
+        $this->assertStringContainsString('<h1>Materi</h1>', $clean);
+        $this->assertStringContainsString('<h2>Bagian</h2>', $clean);
+        $this->assertStringContainsString('<h3>Subbagian</h3>', $clean);
         $this->assertStringContainsString('<strong>Hitung luas</strong>', $clean);
+        $this->assertStringContainsString('<u>digarisbawahi</u>', $clean);
+        $this->assertStringContainsString('<s>dicoret</s>', $clean);
+        $this->assertStringContainsString('text-align: center', $clean);
+        $this->assertStringContainsString('<ol>', $clean);
+        $this->assertStringContainsString('<ul>', $clean);
+        $this->assertStringContainsString('<blockquote>Catatan</blockquote>', $clean);
+        $this->assertStringContainsString('<table>', $clean);
+        $this->assertStringContainsString('href="https://eduva.id"', $clean);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $clean);
+        $this->assertStringNotContainsString('href="javascript:', $clean);
         $this->assertStringNotContainsString('<script>', $clean);
         $this->assertStringNotContainsString('onerror', $clean);
         $this->assertStringNotContainsString('data:image', $clean);
         $this->assertStringContainsString('/quiz-media/1/abc.png', $clean);
         $this->assertStringContainsString('width: 50%', $clean);
         $this->assertStringNotContainsString('position: fixed', $clean);
+
+        $plainText = HtmlSanitizer::sanitize('Materi < penting & aman');
+        $this->assertStringContainsString('Materi &lt; penting &amp; aman', $plainText);
+        $this->assertSame($plainText, HtmlSanitizer::sanitize($plainText));
+    }
+
+    public function test_material_and_quiz_description_save_sanitized_rich_html(): void
+    {
+        $html = '<h2>Materi Terformat</h2><p>Penjelasan</p><table><tbody><tr><td>Isi</td></tr></tbody></table><script>alert(1)</script>';
+
+        $this->actingAs($this->teacher)
+            ->post(route('materials.store', $this->course->id), [
+                'topic' => 'Pertemuan 1',
+                'type' => 'page',
+                'title' => 'Halaman Materi',
+                'content' => $html,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('materials', [
+            'course_id' => $this->course->id,
+            'title' => 'Halaman Materi',
+            'content' => '<h2>Materi Terformat</h2><p>Penjelasan</p><table><tbody><tr><td>Isi</td></tr></tbody></table>',
+        ]);
+
+        $this->actingAs($this->teacher)
+            ->get(route('kelas.show', $this->course->id))
+            ->assertOk()
+            ->assertSee('<h2>Materi Terformat</h2>', false)
+            ->assertSee('<table>', false)
+            ->assertSee('Heading 1')
+            ->assertSee('Sisipkan tautan')
+            ->assertSee('Sisipkan tabel')
+            ->assertSee('Urungkan');
+
+        $this->actingAs($this->teacher)
+            ->put(route('quizzes.update', $this->quiz->id), [
+                'topic' => $this->quiz->topic,
+                'title' => $this->quiz->title,
+                'description' => '<h3>Petunjuk</h3><a href="javascript:alert(1)">Aman</a>',
+                'duration_hours' => 1,
+                'duration_minutes' => 0,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('quizzes', [
+            'id' => $this->quiz->id,
+            'description' => '<h3>Petunjuk</h3><a>Aman</a>',
+        ]);
     }
 
     public function test_teacher_can_store_rich_text_question_and_image_only_options(): void

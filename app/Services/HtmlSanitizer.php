@@ -11,7 +11,8 @@ class HtmlSanitizer
     private const ALLOWED_TAGS = [
         'p', 'br', 'div', 'span', 'strong', 'b', 'em', 'i', 'u',
         's', 'strike', 'del', 'ol', 'ul', 'li', 'sub', 'sup',
-        'blockquote', 'code', 'pre', 'img',
+        'h1', 'h2', 'h3', 'blockquote', 'code', 'pre', 'img', 'a',
+        'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
     ];
 
     /**
@@ -23,9 +24,13 @@ class HtmlSanitizer
             return '';
         }
 
-        // If plain text with no HTML tags, preserve newlines safely
+        // Legacy content is plain text; encode it before converting newlines.
         if ($html === strip_tags($html)) {
-            return trim($html);
+            $text = trim($html);
+            $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $escaped = e($decoded) === $text ? $text : e($text);
+
+            return nl2br($escaped, false);
         }
 
         $previousErrorState = libxml_use_internal_errors(true);
@@ -131,11 +136,11 @@ class HtmlSanitizer
                     if (! self::isSafeImageSrc($value)) {
                         $toRemove[] = $attr->name;
                     }
-                } elseif (in_array($name, ['alt', 'width', 'height'], true)) {
-                    if ($name === 'width' || $name === 'height') {
-                        if (! preg_match('/^\d+(%|px)?$/', $value)) {
-                            $toRemove[] = $attr->name;
-                        }
+                } elseif (in_array($name, ['alt', 'title'], true)) {
+                    continue;
+                } elseif (in_array($name, ['width', 'height'], true)) {
+                    if (! preg_match('/^\d+(%|px)?$/', $value) || (int) $value > 10000) {
+                        $toRemove[] = $attr->name;
                     }
                 } elseif ($name === 'style') {
                     $cleanStyle = self::sanitizeStyle($value, ['width', 'max-width', 'height']);
@@ -145,11 +150,42 @@ class HtmlSanitizer
                         $el->setAttribute('style', $cleanStyle);
                     }
                 } elseif ($name === 'class') {
-                    $el->setAttribute('class', preg_replace('/[^a-zA-Z0-9_\-\s]/', '', $value));
+                    $classes = array_intersect(
+                        preg_split('/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [],
+                        ['rounded-xl', 'border', 'border-slate-200', 'my-2']
+                    );
+                    if ($classes === []) {
+                        $toRemove[] = $attr->name;
+                    } else {
+                        $el->setAttribute('class', implode(' ', $classes));
+                    }
                 } else {
                     $toRemove[] = $attr->name;
                 }
-            } elseif (in_array($tag, ['p', 'div', 'span', 'ol', 'ul', 'li'], true) && $name === 'style') {
+            } elseif ($tag === 'a') {
+                if ($name === 'href') {
+                    if (! self::isSafeLink($value)) {
+                        $toRemove[] = $attr->name;
+                    }
+                } elseif ($name === 'target') {
+                    if (! in_array($value, ['_blank', '_self'], true)) {
+                        $toRemove[] = $attr->name;
+                    }
+                } elseif ($name !== 'title') {
+                    $toRemove[] = $attr->name;
+                }
+            } elseif (in_array($tag, ['th', 'td'], true) && in_array($name, ['colspan', 'rowspan'], true)) {
+                if (! ctype_digit($value) || (int) $value < 1 || (int) $value > 100) {
+                    $toRemove[] = $attr->name;
+                }
+            } elseif ($tag === 'th' && $name === 'scope') {
+                if (! in_array($value, ['col', 'row', 'colgroup', 'rowgroup'], true)) {
+                    $toRemove[] = $attr->name;
+                }
+            } elseif (in_array($tag, [
+                'p', 'div', 'span', 'ol', 'ul', 'li', 'h1', 'h2', 'h3',
+                'blockquote', 'table', 'th', 'td',
+            ], true) && $name === 'style') {
                 $cleanStyle = self::sanitizeStyle($value, ['text-align']);
                 if ($cleanStyle === '') {
                     $toRemove[] = $attr->name;
@@ -164,6 +200,10 @@ class HtmlSanitizer
         foreach ($toRemove as $attrName) {
             $el->removeAttribute($attrName);
         }
+
+        if ($tag === 'a' && $el->getAttribute('target') === '_blank') {
+            $el->setAttribute('rel', 'noopener noreferrer');
+        }
     }
 
     private static function isSafeImageSrc(string $src): bool
@@ -172,17 +212,32 @@ class HtmlSanitizer
             return false;
         }
 
-        // Allow internal authorized media paths
-        if (str_starts_with($src, '/quiz-media/')) {
+        if (preg_match('#^/(?:quiz-media|rich-content-media)/\d+/[A-Za-z0-9._-]+$#', $src)) {
             return true;
         }
 
-        // Allow safe http/https URLs if explicitly pasted
-        if (preg_match('/^https?:\/\//i', $src)) {
+        return (bool) preg_match('/^https?:\/\/[^\s\\\\]+$/i', $src);
+    }
+
+    private static function isSafeLink(string $url): bool
+    {
+        if ($url === '' || preg_match('/[\x00-\x20\\\\]/', $url)) {
+            return false;
+        }
+
+        if (preg_match('/^(https?:\/\/|mailto:)/i', $url)) {
             return true;
         }
 
-        return false;
+        if (str_starts_with($url, '//')) {
+            return false;
+        }
+
+        if (str_starts_with($url, '/') || str_starts_with($url, '#') || str_starts_with($url, '?')) {
+            return true;
+        }
+
+        return ! preg_match('/^[a-z][a-z0-9+.-]*:/i', $url);
     }
 
     private static function sanitizeStyle(string $style, array $allowedProps): string

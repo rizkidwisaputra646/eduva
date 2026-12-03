@@ -61,7 +61,7 @@
                     Periode: {{ $attendance->start_time->format('d M Y, H:i') }} - {{ $attendance->end_time->format('H:i') }} WIB
                 </p>
                 @if($attendance->description)
-                <p class="text-sm text-gray-600 mt-2 bg-gray-50 p-2.5 rounded-lg border border-gray-100">{{ $attendance->description }}</p>
+                <x-rich-content :content="$attendance->description" class="text-sm text-gray-600 mt-2 bg-gray-50 p-2.5 rounded-lg border border-gray-100" />
                 @endif
             </div>
 

@@ -6,21 +6,24 @@
     'compact' => false,
     'xModel' => null,
     'id' => null,
+    'nameBinding' => null,
+    'uploadUrlBinding' => null,
 ])
 
 <div
     x-data="richEditor({
-        value: @js($value),
+        value: @js(\App\Services\HtmlSanitizer::sanitize($value)),
         uploadUrl: @js($uploadUrl),
         placeholder: @js($placeholder),
         compact: @js($compact),
     })"
+    @if($uploadUrlBinding) x-init="$watch(() => {{ $uploadUrlBinding }}, (url) => uploadUrl = url)" @endif
     @if($id) id="{{ $id }}" @endif
     {{ $attributes->merge(['class' => 'rounded-xl border border-slate-200 bg-white overflow-hidden transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15']) }}
     :class="isDragging ? 'border-primary ring-2 ring-primary/20 bg-primary-50/30' : ''"
 >
-    @if($name)
-        <input type="hidden" name="{{ $name }}" :value="value" />
+    @if($name || $nameBinding)
+        <input type="hidden" @if($name) name="{{ $name }}" @endif @if($nameBinding) :name="{{ $nameBinding }}" @endif :value="value" />
     @endif
 
     <!-- Hidden File Inputs -->
@@ -30,43 +33,69 @@
     <!-- Toolbar -->
     <div class="flex flex-wrap items-center justify-between gap-1 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200/80">
         <div class="flex flex-wrap items-center gap-0.5">
-            <button type="button" @click="exec('bold')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Tebal (Bold)">
+            <button type="button" @mousedown.prevent @click="exec('bold')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Tebal (Bold)" aria-label="Tebal">
                 <i data-lucide="bold" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" @click="exec('italic')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Miring (Italic)">
+            <button type="button" @mousedown.prevent @click="exec('italic')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Miring (Italic)" aria-label="Miring">
                 <i data-lucide="italic" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" @click="exec('underline')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Garis Bawah (Underline)">
+            <button type="button" @mousedown.prevent @click="exec('underline')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Garis Bawah (Underline)" aria-label="Garis bawah">
                 <i data-lucide="underline" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" @click="exec('strikeThrough')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Coret (Strikethrough)">
+            <button type="button" @mousedown.prevent @click="exec('strikeThrough')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Coret (Strikethrough)" aria-label="Coret">
                 <i data-lucide="strikethrough" class="w-3.5 h-3.5"></i>
             </button>
 
             <span class="w-px h-4 bg-slate-200 mx-1"></span>
 
-            <button type="button" @click="exec('insertUnorderedList')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Daftar Poin (Bullet List)">
+            <button type="button" @mousedown.prevent @click="formatBlock('h1')" class="px-1.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Heading 1">H1</button>
+            <button type="button" @mousedown.prevent @click="formatBlock('h2')" class="px-1.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Heading 2">H2</button>
+            <button type="button" @mousedown.prevent @click="formatBlock('h3')" class="px-1.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Heading 3">H3</button>
+            <button type="button" @mousedown.prevent @click="formatBlock('p')" class="px-1.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Paragraf">P</button>
+
+            <span class="w-px h-4 bg-slate-200 mx-1"></span>
+
+            <button type="button" @mousedown.prevent @click="exec('insertUnorderedList')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Daftar Poin (Bullet List)">
                 <i data-lucide="list" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" @click="exec('insertOrderedList')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Daftar Bernomor (Ordered List)">
+            <button type="button" @mousedown.prevent @click="exec('insertOrderedList')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Daftar Bernomor (Ordered List)">
                 <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
             </button>
 
             <span class="w-px h-4 bg-slate-200 mx-1"></span>
 
-            <button type="button" @click="exec('justifyLeft')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Rata Kiri">
+            <button type="button" @mousedown.prevent @click="exec('justifyLeft')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Rata Kiri">
                 <i data-lucide="align-left" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" @click="exec('justifyCenter')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Rata Tengah">
+            <button type="button" @mousedown.prevent @click="exec('justifyCenter')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Rata Tengah">
                 <i data-lucide="align-center" class="w-3.5 h-3.5"></i>
             </button>
-            <button type="button" @click="exec('justifyRight')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Rata Kanan">
+            <button type="button" @mousedown.prevent @click="exec('justifyRight')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Rata Kanan">
                 <i data-lucide="align-right" class="w-3.5 h-3.5"></i>
             </button>
 
-            @if($uploadUrl)
+            <button type="button" @mousedown.prevent @click="insertLink()" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Sisipkan tautan" aria-label="Sisipkan tautan">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" @mousedown.prevent @click="insertBlockquote()" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Blockquote" aria-label="Blockquote">
+                <i data-lucide="quote" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" @mousedown.prevent @click="insertTable()" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Sisipkan tabel" aria-label="Sisipkan tabel">
+                <i data-lucide="table" class="w-3.5 h-3.5"></i>
+            </button>
+
             <span class="w-px h-4 bg-slate-200 mx-1"></span>
-            <button type="button" @click="triggerImagePick()" :disabled="uploading" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-primary hover:bg-primary-50 transition-colors disabled:opacity-50" title="Sisipkan / Unggah Gambar">
+
+            <button type="button" @mousedown.prevent @click="exec('undo')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Urungkan" aria-label="Urungkan">
+                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" @mousedown.prevent @click="exec('redo')" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-colors" title="Ulangi" aria-label="Ulangi">
+                <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+            </button>
+
+            @if($uploadUrl || $uploadUrlBinding)
+            <span class="w-px h-4 bg-slate-200 mx-1"></span>
+            <button type="button" @mousedown.prevent @click="triggerImagePick()" :disabled="uploading" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-primary hover:bg-primary-50 transition-colors disabled:opacity-50" title="Sisipkan / Unggah Gambar">
                 <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
                 <span x-show="!uploading">{{ $compact ? 'Gambar' : 'Sisipkan Gambar' }}</span>
                 <span x-show="uploading" x-cloak>Mengunggah...</span>
@@ -111,6 +140,8 @@
     <div
         x-ref="editor"
         contenteditable="true"
+        role="textbox"
+        aria-multiline="true"
         @input="syncFromEditor()"
         @blur="syncFromEditor()"
         @click="handleEditorClick($event)"

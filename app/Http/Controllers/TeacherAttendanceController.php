@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Services\ExcelService;
+use App\Services\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -105,7 +106,7 @@ class TeacherAttendanceController extends Controller
                 'school_class_id' => $course->school_class_id,
                 'topic' => $validated['topic'],
                 'title' => $validated['title'],
-                'description' => $validated['description'] ?? null,
+                'description' => HtmlSanitizer::sanitize($validated['description'] ?? null),
                 'start_time' => $validated['start_time'],
                 'end_time' => $validated['end_time'],
                 'is_active' => true,

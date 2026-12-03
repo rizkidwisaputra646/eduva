@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Material;
+use App\Services\HtmlSanitizer;
 use Illuminate\Http\Request;
 
 class MaterialController extends Controller
@@ -39,7 +40,7 @@ class MaterialController extends Controller
             'topic' => $request->topic,
             'type' => $request->type,
             'title' => $request->title,
-            'content' => $request->content ?? '',
+            'content' => HtmlSanitizer::sanitize($request->input('content')),
             'file_path' => $filePath,
             'video_url' => $request->video_url,
             'is_visible' => true,
@@ -75,7 +76,7 @@ class MaterialController extends Controller
             'topic' => $request->topic,
             'type' => $request->type ?? $material->type,
             'title' => $request->title,
-            'content' => $request->content ?? '',
+            'content' => HtmlSanitizer::sanitize($request->input('content')),
             'file_path' => $filePath,
             'video_url' => $request->video_url ?? $material->video_url,
         ]);

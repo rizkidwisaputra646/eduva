@@ -123,7 +123,7 @@
             @if($quiz->description)
             <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 mb-5 text-left leading-relaxed">
                 <span class="font-bold text-slate-800 block mb-1">Petunjuk Ujian:</span>
-                {{ $quiz->description }}
+                <x-rich-content :content="$quiz->description" class="text-xs text-slate-600" />
             </div>
             @endif
 
@@ -264,9 +264,7 @@
                             </div>
 
                             <!-- Konten Soal (Rich Text + Gambar) -->
-                            <div class="rich-content text-sm sm:text-base font-medium text-slate-900 mb-6 select-text">
-                                {!! \App\Services\HtmlSanitizer::sanitize($q->question_text) !!}
-                            </div>
+                            <x-rich-content :content="$q->question_text" class="text-sm sm:text-base font-medium text-slate-900 mb-6 select-text" />
 
                             @if($q->type === 'multiple_choice')
                             <div class="space-y-2.5">
@@ -284,9 +282,7 @@
                                         class="w-4 h-4 mt-0.5 text-primary border-slate-300 focus:ring-primary shrink-0"
                                     >
                                     <span class="w-6 font-bold text-xs text-slate-400 group-hover:text-primary ml-2.5 mt-0.5 shrink-0">{{ chr(65 + $optIndex) }}.</span>
-                                    <div class="rich-content rich-content-inline ml-1 text-sm text-slate-800 font-medium flex-1">
-                                        {!! \App\Services\HtmlSanitizer::sanitize($opt->option_text) !!}
-                                    </div>
+                                    <x-rich-content :content="$opt->option_text" class="rich-content-inline ml-1 text-sm text-slate-800 font-medium flex-1" />
                                 </label>
                                 @endforeach
                             </div>

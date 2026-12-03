@@ -84,15 +84,60 @@ Akses web di: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 
 ---
 
-## Akun Demo
+## Akun Starter
 
-Password default semua akun: `password`
+Berikut akun contoh minimal yang dibuat oleh `php artisan migrate --seed`. Akun ini berbeda dari akun yang dibuat oleh Demo Data Generator di bawah.
 
 | Peran | NIM / NIP / Username | Email |
 | --- | --- | --- |
 | **Admin** | `admin` | `admin@eduva.com` |
 | **Guru** | `198501012010011001` | `guru@eduva.com` |
 | **Siswa** | `202401001` | `siswa@eduva.com` |
+
+Password akun starter: `password`.
+
+## Demo Data Generator
+
+Generator ini mengisi database non-production dengan data pembelajaran yang saling terhubung. Data seeder dan aktivitas yang dibuat oleh akun demo saat digunakan ditandai di tabel `demo_generated_records`, sehingga generator dapat dijalankan berulang tanpa membuat duplikasi dan perintah hapus dapat membersihkan data turunan tersebut dengan aman.
+
+### Membuat data demo
+
+Pastikan migrasi sudah dijalankan, lalu jalankan:
+
+```bash
+php artisan migrate
+php artisan demo:generate
+```
+
+`demo:generate` menggunakan transaksi database dan menampilkan ringkasan record serta seluruh kredensial akun demo di terminal. Generator membuat 2 akun guru, 21 akun siswa, 7 kelas (7A, 7B, 8A, 8B, 9A, 10 IPA 1, dan 10 IPS 1), mata pelajaran, materi, pengumuman, presensi, kuis, ulangan, soal, sesi ujian, dan nilai.
+
+Password semua akun dari generator: `EduvaDemo!2026`. Contoh identitas untuk login:
+
+| Peran | NIS / NIP | Email |
+| --- | --- | --- |
+| Guru | `198705152026011001` | `guru.demo.01@eduva.local` |
+| Guru | `199002152026011002` | `guru.demo.02@eduva.local` |
+| Siswa | `2026000001` | `siswa.demo.01@eduva.local` |
+
+Akun siswa lainnya menggunakan nomor berurutan sampai `2026000021`. Jika identitas atau email tersebut sudah dipakai, generator memilih variasi yang tidak bentrok; gunakan tabel kredensial yang dicetak oleh perintah sebagai daftar login aktual.
+
+### Menghapus data demo
+
+Hapus data yang terlacak oleh generator dengan konfirmasi:
+
+```bash
+php artisan demo:clear
+```
+
+Untuk melewati konfirmasi:
+
+```bash
+php artisan demo:clear --force
+```
+
+Perintah menampilkan jumlah record yang akan dihapus. Aktivitas lama yang kepemilikannya dapat dibuktikan melalui ID akun demo akan dikenali dan dibersihkan bersama turunannya. Relasi ke data manual atau record yang kepemilikannya tidak dapat dipastikan akan memblokir penghapusan; output menampilkan tabel, kolom foreign key, dan ID record terkait. Periksa atau lepaskan relasi yang aman secara manual, lalu jalankan kembali perintah. Opsi `--force` hanya melewati konfirmasi, bukan pemeriksaan keamanan.
+
+> **Peringatan:** Kedua perintah demo dinonaktifkan pada environment `production`. Jalankan hanya pada database demonstrasi atau pengembangan.
 
 ---
 

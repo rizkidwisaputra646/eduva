@@ -80,7 +80,16 @@ class ExamMonitoringService
             $this->active($s);
             $row = DB::table('exam_client_instances')->where('exam_session_id', $s->id)->where('instance_id', $instance)->first();
             if (! $row) {
-                DB::table('exam_client_instances')->insert(['exam_session_id' => $s->id, 'instance_id' => $instance, 'last_seen_at' => now()]);
+                $instanceId = DB::table('exam_client_instances')->insertGetId([
+                    'exam_session_id' => $s->id,
+                    'instance_id' => $instance,
+                    'last_seen_at' => now(),
+                ]);
+                app(DemoDataTracker::class)->trackAuthenticatedRecord(
+                    "demo:activity:exam_client_instances:{$instanceId}",
+                    'exam_client_instances',
+                    $instanceId
+                );
             }
             if ($s->client_instance_id && $s->client_instance_id !== $instance && $s->last_heartbeat_at && $s->last_heartbeat_at->diffInSeconds(now()) <= config('exam.offline_seconds') && ($s->policy_snapshot['block_concurrent'] ?? true)) {
                 if (! $row?->conflict_logged_at) {

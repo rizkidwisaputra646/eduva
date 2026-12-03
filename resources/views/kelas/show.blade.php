@@ -133,7 +133,7 @@
                         <div x-show="expanded" class="p-4" style="display: none;">
                             <form action="{{ route('announcements.store', $course->id) }}" method="POST">
                                 @csrf
-                                <textarea name="content" rows="4" class="w-full rounded-xl border-[#E5EAF0] focus:border-[#438FCE] focus:ring focus:ring-[#438FCE]/20 text-[#263445] text-sm" placeholder="Umumkan sesuatu ke kelas Anda..." required></textarea>
+                                <x-rich-editor name="content" :uploadUrl="route('courses.rich-content-media.upload', $course->id)" placeholder="Umumkan sesuatu ke kelas Anda..." />
                                 <div class="mt-3 flex justify-end gap-2">
                                     <button type="button" @click="expanded = false" class="px-4 py-2 text-[#718096] hover:bg-[#F5F8FC] rounded-lg text-sm font-medium">Batal</button>
                                     <button type="submit" class="px-4 py-2 bg-[#438FCE] text-white rounded-lg text-sm font-medium hover:bg-[#387EB8] transition-colors shadow-2xs">Posting</button>
@@ -175,7 +175,7 @@
                                     <h2 class="text-base font-bold text-[#263445] mb-4">Edit Postingan Forum</h2>
 
                                     <div class="space-y-4">
-                                        <textarea name="content" rows="4" required class="w-full rounded-xl border-[#E5EAF0] focus:border-[#438FCE] focus:ring focus:ring-[#438FCE]/20 text-sm text-[#263445]">{{ $announcement->content }}</textarea>
+                                        <x-rich-editor name="content" :value="$announcement->content" :uploadUrl="route('courses.rich-content-media.upload', $course->id)" placeholder="Tulis pengumuman untuk kelas..." />
                                     </div>
 
                                     <div class="mt-6 flex justify-end gap-3">
@@ -201,7 +201,7 @@
                             </x-modal>
                             @endif
                         </div>
-                        <div class="text-[#263445] text-sm whitespace-pre-wrap leading-relaxed">{{ $announcement->content }}</div>
+                        <x-rich-content :content="$announcement->content" class="text-[#263445] text-sm leading-relaxed" />
                     </div>
                     @empty
                     <div class="bg-white rounded-xl shadow-xs border border-[#E5EAF0] p-6 text-center text-[#718096] text-sm">
@@ -660,12 +660,10 @@
                                 <div x-show="expanded" x-collapse class="px-4 py-3.5 bg-slate-50/70 border-t border-gray-100 text-xs text-gray-700 space-y-3">
                                     @if($item->activity_type === 'material')
                                         @if($item->type === 'label')
-                                            <div class="prose prose-sm max-w-none text-gray-700 whitespace-pre-line leading-relaxed">
-                                                {{ $item->content }}
-                                            </div>
+                                            <x-rich-content :content="$item->content" class="prose prose-sm max-w-none text-gray-700 leading-relaxed" />
                                         @elseif($item->type === 'video')
                                             @if($item->content)
-                                                <p class="text-xs text-gray-600 leading-relaxed">{{ $item->content }}</p>
+                                                <x-rich-content :content="$item->content" class="text-xs text-gray-600 leading-relaxed" />
                                             @endif
                                             @if($item->video_url)
                                                 @php
@@ -695,9 +693,7 @@
                                             </div>
                                             @endif
                                         @elseif($item->type === 'page')
-                                            <div class="prose prose-sm max-w-none text-gray-700 bg-white p-3.5 rounded-xl border border-gray-200 whitespace-pre-line leading-relaxed">
-                                                {{ $item->content }}
-                                            </div>
+                                            <x-rich-content :content="$item->content" class="prose prose-sm max-w-none text-gray-700 bg-white p-3.5 rounded-xl border border-gray-200 leading-relaxed" />
                                             @if(Auth::user()->role === 'siswa')
                                             <div class="pt-1 flex items-center gap-2">
                                                 <a href="{{ route('ai-tutor.index', ['course_id' => $course->id, 'meeting_id' => $item->id]) }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg bg-indigo-50 text-primary border border-indigo-100 hover:bg-primary hover:text-white transition-colors">
@@ -709,7 +705,7 @@
                                         @else
                                             <!-- File Document -->
                                             @if($item->content)
-                                                <p class="text-xs text-gray-600 leading-relaxed">{{ $item->content }}</p>
+                                                <x-rich-content :content="$item->content" class="text-xs text-gray-600 leading-relaxed" />
                                             @endif
                                             <div class="flex items-center gap-2.5 flex-wrap">
                                                 @if($item->file_path)
@@ -728,7 +724,7 @@
                                         @endif
                                     @elseif($item->activity_type === 'quiz')
                                         @if($item->description)
-                                            <p class="text-xs text-gray-600 leading-relaxed">{{ $item->description }}</p>
+                                            <x-rich-content :content="$item->description" class="text-xs text-gray-600 leading-relaxed" />
                                         @endif
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-500">
                                             @if($item->start_time)
@@ -762,7 +758,7 @@
                                         </div>
                                     @elseif($item->activity_type === 'assignment')
                                         @if($item->description)
-                                            <p class="text-xs text-gray-600 leading-relaxed">{{ $item->description }}</p>
+                                            <x-rich-content :content="$item->description" class="text-xs text-gray-600 leading-relaxed" />
                                         @endif
                                         <div class="text-xs text-gray-500">
                                             @if($item->deadline)
@@ -782,7 +778,7 @@
                                         </div>
                                     @elseif($item->activity_type === 'attendance')
                                         @if($item->description)
-                                            <p class="text-xs text-gray-600 leading-relaxed">{{ $item->description }}</p>
+                                            <x-rich-content :content="$item->description" class="text-xs text-gray-600 leading-relaxed" />
                                         @endif
                                         <div class="text-xs text-gray-500">
                                             Periode: <strong class="text-gray-800">{{ $item->start_time->format('d M Y, H:i') }} - {{ $item->end_time->format('H:i') }} WIB</strong>
@@ -831,7 +827,7 @@
                                                 @endif
                                                 <div>
                                                     <label class="block font-semibold text-gray-700 mb-1">Konten / Instruksi</label>
-                                                    <textarea name="content" rows="4" class="w-full rounded-lg border-gray-300 focus:border-primary text-xs">{{ $item->content }}</textarea>
+                                                    <x-rich-editor name="content" :value="$item->content" :uploadUrl="route('courses.rich-content-media.upload', $course->id)" placeholder="Tulis atau format konten aktivitas..." />
                                                 </div>
                                                 @if($item->type === 'file')
                                                 <div>
@@ -903,7 +899,7 @@
                                                 </div>
                                                 <div>
                                                     <label class="block font-semibold text-gray-700 mb-1">Instruksi / Deskripsi</label>
-                                                    <textarea name="description" rows="3" class="w-full rounded-lg border-gray-300 focus:border-primary text-xs">{{ $item->description }}</textarea>
+                                                    <x-rich-editor name="description" :value="$item->description" :uploadUrl="route('courses.rich-content-media.upload', $course->id)" placeholder="Tulis instruksi atau deskripsi..." />
                                                 </div>
 
                                                 @if($item->activity_type === 'quiz')
@@ -1009,7 +1005,7 @@
                                         <form method="post" action="{{ url('assignments/'.$item->id.'/submit') }}" enctype="multipart/form-data" class="p-5">
                                             @csrf
                                             <h2 class="text-base font-bold text-gray-900 mb-1.5">Unggah Tugas: {{ $item->title }}</h2>
-                                            <p class="text-xs text-gray-500 mb-4">{{ $item->description }}</p>
+                                            <x-rich-content :content="$item->description" class="text-xs text-gray-500 mb-4" />
                                             <div>
                                                 <label class="block text-xs font-semibold text-gray-700 mb-1.5">Berkas Tugas (PDF, DOCX, ZIP)</label>
                                                 <input type="file" name="submission_file" required accept=".pdf,.doc,.docx,.zip,.rar" class="w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700">
@@ -1433,16 +1429,11 @@
                             <span x-text="notesFieldLabel"></span>
                             <span class="font-normal text-[#718096]" x-show="!['label', 'page'].includes(activityType)">(Opsional)</span>
                         </label>
-                        <textarea
-                            id="add_activity_notes"
-                            x-ref="notesTextarea"
-                            x-model="notes"
-                            :name="isMaterialType ? 'content' : 'description'"
-                            @input="autoResizeTextarea($el)"
-                            rows="4"
+                        <x-rich-editor
+                            nameBinding="isMaterialType ? 'content' : 'description'"
+                            :uploadUrl="route('courses.rich-content-media.upload', $course->id)"
                             placeholder="Tuliskan instruksi atau informasi tambahan untuk siswa..."
-                            class="w-full min-h-[120px] px-3.5 py-3 bg-[#FAFBFD] hover:bg-white focus:bg-white border border-[#D7DFE9] focus:border-[#438FCE] focus:ring-2 focus:ring-[#438FCE]/15 rounded-[11px] text-sm text-[#263445] placeholder:text-[#94A3B8] leading-relaxed resize-y transition-all outline-none"
-                        ></textarea>
+                        />
                     </div>
 
                     <!-- 5. Pengaturan Tambahan sesuai Jenis Aktivitas -->
@@ -1895,7 +1886,6 @@
                     selectedTopic: '',
                     lockMeeting: false,
                     title: '',
-                    notes: '',
                     videoUrl: '',
                     selectedFileName: '',
                     selectedFileSize: '',
@@ -2116,9 +2106,6 @@
                         this.activePicker = null;
                         this.errors = {};
                         this.$nextTick(() => {
-                            if (this.$refs.notesTextarea) {
-                                this.autoResizeTextarea(this.$refs.notesTextarea);
-                            }
                         });
                     },
 
@@ -2159,12 +2146,6 @@
                     setDurationPreset(h, m) {
                         this.hours = h;
                         this.minutes = m;
-                    },
-
-                    autoResizeTextarea(el) {
-                        if (!el) return;
-                        el.style.height = 'auto';
-                        el.style.height = Math.max(120, Math.min(el.scrollHeight, 320)) + 'px';
                     },
 
                     handleFileChange(event) {

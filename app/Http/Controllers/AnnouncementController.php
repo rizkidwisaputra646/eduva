@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\HtmlSanitizer;
 use Illuminate\Http\Request;
 
 class AnnouncementController extends Controller
@@ -14,7 +15,7 @@ class AnnouncementController extends Controller
 
         $course->announcements()->create([
             'user_id' => \Illuminate\Support\Facades\Auth::id(),
-            'content' => $request->content,
+            'content' => HtmlSanitizer::sanitize($request->input('content')),
         ]);
 
         return back()->with('success', 'Pengumuman berhasil diposting!');
@@ -31,7 +32,7 @@ class AnnouncementController extends Controller
         ]);
 
         $announcement->update([
-            'content' => $request->content,
+            'content' => HtmlSanitizer::sanitize($request->input('content')),
         ]);
 
         return back()->with('success', 'Pengumuman berhasil diperbarui!');

@@ -288,7 +288,25 @@ body {
 .rich-content {
   line-height: 1.65;
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
+.rich-content > *:first-child {
+  margin-top: 0;
+}
+.rich-content > *:last-child {
+  margin-bottom: 0;
+}
+.rich-content h1,
+.rich-content h2,
+.rich-content h3 {
+  color: #1E293B;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0.9em 0 0.4em;
+}
+.rich-content h1 { font-size: 1.5em; }
+.rich-content h2 { font-size: 1.3em; }
+.rich-content h3 { font-size: 1.1em; }
 .rich-content p {
   margin-top: 0.35em;
   margin-bottom: 0.35em;
@@ -304,6 +322,46 @@ body {
   list-style-type: decimal;
   padding-left: 1.4rem;
   margin: 0.4rem 0;
+}
+.rich-content a {
+  color: #438FCE;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-content blockquote {
+  margin: 0.75rem 0;
+  padding: 0.625rem 0.875rem;
+  border-left: 3px solid #438FCE;
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: #F5F8FC;
+  color: #475569;
+}
+.rich-content table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+.rich-content th,
+.rich-content td {
+  min-width: 5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #CBD5E1;
+  text-align: left;
+  vertical-align: top;
+}
+.rich-content th {
+  background: #F1F5F9;
+  font-weight: 600;
+}
+.rich-content code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  background: #EEF3F9;
+  color: #2E6C9E;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
 }
 .rich-content img {
   max-width: 100%;

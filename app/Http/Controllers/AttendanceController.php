@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Models\AttendanceLog;
 use App\Models\Course;
+use App\Services\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -34,7 +35,7 @@ class AttendanceController extends Controller
         $course->attendances()->create([
             'topic' => $request->topic,
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::sanitize($request->input('description')),
             'start_time' => $request->start_time,
             'end_time' => $request->end_time,
             'is_active' => true,
@@ -57,7 +58,7 @@ class AttendanceController extends Controller
         $attendance->update([
             'topic' => $request->topic,
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::sanitize($request->input('description')),
             'start_time' => $request->start_time,
             'end_time' => $request->end_time,
         ]);

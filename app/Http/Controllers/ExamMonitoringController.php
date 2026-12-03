@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ExamLog;
 use App\Models\ExamSession;
 use App\Models\Quiz;
+use App\Services\DemoDataTracker;
 use App\Models\User;
 use App\Services\ExamMonitoringService;
 use App\Services\ExamSubmissionService;
@@ -196,7 +197,12 @@ class ExamMonitoringController extends Controller
         abort_unless($log->quiz_id === $quiz->id, 404);
         $d = $r->validate(['status' => 'required|in:reviewed,dismissed,warning', 'note' => 'required|string|max:3000']);
         DB::transaction(function () use ($r, $log, $d) {
-            DB::table('exam_monitoring_reviews')->insert(['exam_log_id' => $log->id, 'reviewed_by' => $r->user()->id, 'status' => $d['status'], 'note' => $d['note'], 'created_at' => now(), 'updated_at' => now()]);
+            $reviewId = DB::table('exam_monitoring_reviews')->insertGetId(['exam_log_id' => $log->id, 'reviewed_by' => $r->user()->id, 'status' => $d['status'], 'note' => $d['note'], 'created_at' => now(), 'updated_at' => now()]);
+            app(DemoDataTracker::class)->trackAuthenticatedRecord(
+                "demo:activity:exam_monitoring_reviews:{$reviewId}",
+                'exam_monitoring_reviews',
+                $reviewId
+            );
             $log->forceFill(['review_status' => $d['status']])->save();
         });
 

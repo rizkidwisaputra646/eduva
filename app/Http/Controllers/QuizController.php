@@ -89,7 +89,7 @@ class QuizController extends Controller
         $course->quizzes()->create([
             'topic' => $request->topic,
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::sanitize($request->input('description')),
             'type' => $request->type,
             'duration' => $duration,
             'detect_tab_switch' => $detectTabSwitch,
@@ -137,7 +137,7 @@ class QuizController extends Controller
         $quiz->update([
             'topic' => $request->topic,
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::sanitize($request->input('description')),
             'duration' => $duration,
             'detect_tab_switch' => $request->boolean('detect_tab_switch'),
             'start_time' => $this->localDateTimeToUtc($request->input('start_time')),

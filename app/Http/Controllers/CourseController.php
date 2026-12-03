@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Services\DemoDataTracker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,17 @@ class CourseController extends Controller
         }
 
         Auth::user()->enrolledCourses()->attach($course->id);
+        $membershipId = DB::table('course_user')
+            ->where('user_id', Auth::id())
+            ->where('course_id', $course->id)
+            ->value('id');
+        if ($membershipId) {
+            app(DemoDataTracker::class)->trackAuthenticatedRecord(
+                "demo:activity:course_user:{$membershipId}",
+                'course_user',
+                $membershipId
+            );
+        }
 
         \App\Models\ActivityLog::record('course.join', "Siswa " . Auth::user()->name . " bergabung ke kelas " . $course->title . " (Kode: " . $course->invitation_code . ")");
 

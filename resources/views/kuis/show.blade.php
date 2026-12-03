@@ -75,6 +75,13 @@
             </div>
         </div>
 
+        @if($quiz->description)
+        <div class="bg-white rounded-xl border border-slate-200/80 p-4">
+            <h3 class="text-sm font-bold text-slate-800 mb-2">Petunjuk / Deskripsi</h3>
+            <x-rich-content :content="$quiz->description" class="text-sm text-slate-600" />
+        </div>
+        @endif
+
         <!-- Pengaturan Percobaan dan Ujian Ulang -->
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
             <form method="POST" action="{{ route('quizzes.attempt-settings', $quiz->id) }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3">
@@ -325,7 +332,7 @@
                 <div class="flex justify-between items-start mb-4 gap-4">
                     <div class="flex items-start gap-2 font-semibold text-base text-slate-900 flex-1">
                         <span class="text-slate-400 font-bold shrink-0">{{ $index + 1 }}.</span>
-                        <div class="rich-content flex-1">{!! \App\Services\HtmlSanitizer::sanitize($question->question_text) !!}</div>
+                        <x-rich-content :content="$question->question_text" class="flex-1" />
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="inline-block px-2.5 py-1 bg-gray-100 text-gray-700 rounded text-xs font-semibold">
@@ -351,9 +358,7 @@
                             <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mr-3 shrink-0 mt-0.5 {{ $option->is_correct ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700' }}">
                                 {{ chr(65 + $optIndex) }}
                             </span>
-                            <div class="rich-content rich-content-inline text-sm flex-1 {{ $option->is_correct ? 'text-emerald-900 font-medium' : 'text-slate-700' }}">
-                                {!! \App\Services\HtmlSanitizer::sanitize($option->option_text) !!}
-                            </div>
+                            <x-rich-content :content="$option->option_text" class="rich-content-inline text-sm flex-1 {{ $option->is_correct ? 'text-emerald-900 font-medium' : 'text-slate-700' }}" />
                             @if($option->is_correct)
                                 <i data-lucide="check" class="w-4 h-4 ml-auto text-emerald-600 shrink-0 mt-1"></i>
                             @endif
@@ -559,15 +564,13 @@
                             <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">Soal #{{ $pIdx + 1 }} ({{ $pQ->points }} Poin)</span>
                             <span class="text-xs text-slate-400">{{ $pQ->type === 'multiple_choice' ? 'Pilihan Ganda' : 'Esai' }}</span>
                         </div>
-                        <div class="rich-content text-sm text-slate-900 mb-4">
-                            {!! \App\Services\HtmlSanitizer::sanitize($pQ->question_text) !!}
-                        </div>
+                        <x-rich-content :content="$pQ->question_text" class="text-sm text-slate-900 mb-4" />
                         @if($pQ->type === 'multiple_choice')
                             <div class="space-y-2">
                                 @foreach($pQ->options as $pOptIdx => $pOpt)
                                 <div class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200">
                                     <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">{{ chr(65 + $pOptIdx) }}</span>
-                                    <div class="rich-content rich-content-inline text-sm text-slate-800 flex-1">{!! \App\Services\HtmlSanitizer::sanitize($pOpt->option_text) !!}</div>
+                                    <x-rich-content :content="$pOpt->option_text" class="rich-content-inline text-sm text-slate-800 flex-1" />
                                 </div>
                                 @endforeach
                             </div>

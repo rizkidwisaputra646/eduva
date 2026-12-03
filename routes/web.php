@@ -44,6 +44,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/kelas/{course}/announcements', [\App\Http\Controllers\AnnouncementController::class, 'store'])->name('announcements.store');
     Route::put('/announcements/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'update'])->name('announcements.update');
     Route::delete('/announcements/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+    Route::post('/courses/{course}/rich-content-media', [\App\Http\Controllers\RichContentMediaController::class, 'upload'])->middleware('throttle:60,1')->name('courses.rich-content-media.upload');
+    Route::get('/rich-content-media/{course}/{filename}', [\App\Http\Controllers\RichContentMediaController::class, 'show'])->name('courses.rich-content-media.show');
 
     // Materi
     Route::post('/kelas/{course}/materials', [\App\Http\Controllers\MaterialController::class, 'store'])->name('materials.store');
