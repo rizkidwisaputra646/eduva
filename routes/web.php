@@ -13,11 +13,13 @@ Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'ind
 Route::middleware('auth')->group(function () {
     Route::get('/guru/ujian/{quiz}/monitoring/stream', [\App\Http\Controllers\ExamMonitoringController::class,'stream'])->middleware('throttle:60,1');
     Route::post('/guru/ujian/{quiz}/monitoring/accommodation/{session}', [\App\Http\Controllers\ExamMonitoringController::class,'accommodation']);
+    Route::post('/guru/ujian/{quiz}/monitoring/release/{session}', [\App\Http\Controllers\ExamMonitoringController::class,'releaseRestriction']);
     Route::post('/kuis/{quiz}/monitoring/claim', [\App\Http\Controllers\ExamMonitoringController::class,'claim'])->middleware('throttle:30,1');
     Route::post('/kuis/{quiz}/monitoring/upload', [\App\Http\Controllers\ExamMonitoringController::class,'upload'])->middleware('throttle:30,1');
     Route::post('/guru/ujian/{quiz}/monitoring/end/{session}', [\App\Http\Controllers\ExamMonitoringController::class,'end']);
     Route::post('/kuis/{quiz}/monitoring/events', [\App\Http\Controllers\ExamMonitoringController::class,'event'])->middleware('throttle:120,1');
     Route::get('/kuis/{quiz}/monitoring/state', [\App\Http\Controllers\ExamMonitoringController::class,'state']);
+    Route::post('/kuis/{quiz}/monitoring/resume', [\App\Http\Controllers\ExamMonitoringController::class,'resume']);
     Route::post('/guru/ujian/{quiz}/monitoring/settings', [\App\Http\Controllers\ExamMonitoringController::class,'settings']);
     Route::post('/guru/ujian/{quiz}/monitoring/review/{log}', [\App\Http\Controllers\ExamMonitoringController::class,'review']);
     Route::get('/guru/ujian/{quiz}/monitoring/export', [\App\Http\Controllers\ExamMonitoringController::class,'export']);
@@ -52,6 +54,8 @@ Route::middleware('auth')->group(function () {
     // Kuis & Tugas
     Route::post('/kelas/{course}/quizzes', [\App\Http\Controllers\QuizController::class, 'store'])->name('quizzes.store');
     Route::put('/quizzes/{quiz}', [\App\Http\Controllers\QuizController::class, 'update'])->name('quizzes.update');
+    Route::post('/quizzes/{quiz}/attempt-settings', [\App\Http\Controllers\QuizController::class, 'updateAttemptSettings'])->name('quizzes.attempt-settings');
+    Route::post('/quizzes/{quiz}/reopen', [\App\Http\Controllers\QuizController::class, 'reopen'])->name('quizzes.reopen');
     Route::patch('/quizzes/{quiz}/toggle', [\App\Http\Controllers\QuizController::class, 'toggleVisibility'])->name('quizzes.toggle');
     Route::delete('/quizzes/{quiz}', [\App\Http\Controllers\QuizController::class, 'destroy'])->name('quizzes.destroy');
 
@@ -74,6 +78,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/quizzes/{quiz}/questions', [\App\Http\Controllers\QuizController::class, 'storeQuestion'])->name('questions.store');
     Route::put('/questions/{question}', [\App\Http\Controllers\QuizController::class, 'updateQuestion'])->name('questions.update');
     Route::delete('/questions/{question}', [\App\Http\Controllers\QuizController::class, 'destroyQuestion'])->name('questions.destroy');
+    Route::post('/quizzes/{quiz}/media', [\App\Http\Controllers\QuizMediaController::class, 'uploadForTeacher'])->middleware('throttle:60,1')->name('quizzes.media.upload');
+    Route::get('/quiz-media/{quiz}/{filename}', [\App\Http\Controllers\QuizMediaController::class, 'show'])->name('quizzes.media.show');
 
     // Import Soal via Word (.docx)
     Route::get('/quizzes/templates/download/{type}', [\App\Http\Controllers\QuizImportController::class, 'downloadTemplate'])->name('quizzes.templates.download');
@@ -195,6 +201,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/kuis', function () { return view('kuis.index'); })->name('kuis.index');
     Route::get('/kuis/{quiz}/kerjakan', [\App\Http\Controllers\QuizController::class, 'attempt'])->name('kuis.kerjakan');
     Route::post('/kuis/{quiz}/start', [\App\Http\Controllers\QuizController::class, 'startSession'])->name('kuis.start');
+    Route::post('/kuis/{quiz}/autosave', [\App\Http\Controllers\QuizController::class, 'autosave'])->middleware('throttle:120,1')->name('kuis.autosave');
+    Route::post('/kuis/{quiz}/essay-media', [\App\Http\Controllers\QuizMediaController::class, 'uploadForStudent'])->middleware('throttle:60,1')->name('kuis.essay-media.upload');
     Route::post('/kuis/{quiz}/log-event', [\App\Http\Controllers\QuizController::class, 'logEvent'])->name('kuis.log-event');
     Route::post('/kuis/{quiz}/submit', [\App\Http\Controllers\QuizController::class, 'submit'])->name('kuis.submit');
     // AI Tutor

@@ -59,7 +59,7 @@ class QuizImportController extends Controller
         }
 
         $type = $request->input('question_type');
-        $parsed = $this->wordService->parseDocx($file, $type);
+        $parsed = $this->wordService->parseDocx($file, $type, $quiz->id);
 
         if (!$parsed['success'] || empty($parsed['questions'])) {
             return back()->withErrors([

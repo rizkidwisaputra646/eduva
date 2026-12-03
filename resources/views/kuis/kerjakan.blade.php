@@ -1,43 +1,49 @@
 <!DOCTYPE html>
-@php($examPolicy = array_replace(\App\Services\ExamMonitoringService::policy($quiz), $examSession?->policy_snapshot ?? []))
+@php
+    $examPolicy = array_replace(\App\Services\ExamMonitoringService::policy($quiz), $examSession?->policy_snapshot ?? []);
+    $draftAnswers = is_array($examSession?->draft_answers) ? $examSession->draft_answers : [];
+    $initialFlagged = is_array($draftAnswers['_flagged'] ?? null) ? array_values($draftAnswers['_flagged']) : [];
+    unset($draftAnswers['_flagged']);
+    $essayUploadUrl = route('kuis.essay-media.upload', $quiz->id);
+@endphp
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Mengerjakan Ujian: {{ $quiz->title }} - Eduva</title>
+    <title>Mengerjakan Ujian: {{ $quiz->title }} - EDUVA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-gray-100 text-gray-900 select-none min-h-screen flex flex-col" x-data="examApp()">
-    
+<body class="font-sans antialiased bg-[#F8FAFC] text-slate-900 select-none min-h-screen flex flex-col" x-data="examApp()">
+
     <!-- Topbar Banner Pengawasan -->
     @if($quiz->detect_tab_switch)
     <div class="bg-amber-600 text-white text-center py-2 px-4 text-xs font-semibold shadow-xs z-50 relative flex items-center justify-center gap-2">
-        <svg class="w-4 h-4 text-amber-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-        <span>MODE UJIAN TERPANTAU: Deteksi pindah tab aktif. Aktivitas meninggalkan jendela ujian akan dicatat otomatis.</span>
+        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-100 shrink-0"></i>
+        <span>MODE UJIAN TERPANTAU: Deteksi perpindahan tab aktif (Batas: {{ $examPolicy['threshold'] ?? 3 }}x). Meninggalkan halaman ujian akan dicatat otomatis.</span>
     </div>
     @else
-    <div class="bg-slate-800 text-white text-center py-2 px-4 text-xs font-medium shadow-xs z-50 relative flex items-center justify-center gap-2">
-        <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-        <span>LEMBAR UJIAN EDUVA: Kerjakan seluruh butir soal dengan teliti dan cermat.</span>
+    <div class="bg-slate-900 text-white text-center py-2 px-4 text-xs font-medium shadow-xs z-50 relative flex items-center justify-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-slate-300 shrink-0"></i>
+        <span>LEMBAR UJIAN EDUVA: Kerjakan seluruh butir soal dengan teliti dan jujur.</span>
     </div>
     @endif
 
     @if($isTimedOut)
     <!-- Layar Peringatan Waktu Sudah Habis Sebelumnya -->
     <div class="max-w-md mx-auto my-auto py-12 px-4 w-full text-center">
-        <div class="bg-white p-8 rounded-2xl shadow-xl border border-gray-200">
+        <div class="bg-white p-8 rounded-2xl shadow-card border border-slate-200">
             <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <i data-lucide="clock" class="w-8 h-8"></i>
             </div>
-            <h2 class="text-xl font-bold text-gray-900 mb-2">Batas Waktu Ujian Telah Berakhir</h2>
-            <p class="text-xs text-gray-600 leading-relaxed mb-6">
+            <h2 class="text-xl font-bold text-slate-900 mb-2">Batas Waktu Ujian Telah Berakhir</h2>
+            <p class="text-xs text-slate-600 leading-relaxed mb-6">
                 Sesi pengerjaan ujian untuk kuis <strong>{{ $quiz->title }}</strong> telah kedaluwarsa sesuai durasi yang ditentukan oleh guru. Anda tidak dapat lagi mengisi atau mengubah lembar jawaban.
             </p>
-            <a href="{{ route('kelas.show', $quiz->course_id) }}" class="inline-flex items-center justify-center w-full px-5 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-colors">
+            <a href="{{ route('kelas.show', $quiz->course_id) }}" class="eduva-btn-primary w-full">
                 Kembali ke Halaman Kelas
             </a>
         </div>
@@ -45,67 +51,107 @@
     @else
 
     <!-- ================= 1. KARTU PERSIAPAN MULAI UJIAN ================= -->
-    <div class="max-w-2xl mx-auto py-12 px-4 flex-1 flex items-center" x-show="!started" x-cloak>
-        <div class="bg-white p-8 sm:p-10 rounded-2xl shadow-xl text-center border border-gray-100 w-full">
-            <div class="w-20 h-20 bg-indigo-50 text-primary rounded-full flex items-center justify-center mx-auto mb-5">
-                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+    <div class="max-w-2xl mx-auto py-10 px-4 flex-1 flex items-center" x-show="!started" x-cloak>
+        <div class="bg-white p-7 sm:p-10 rounded-2xl shadow-card text-center border border-slate-200/80 w-full">
+            <div class="w-16 h-16 bg-primary-50 text-primary rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <i data-lucide="shield-check" class="w-8 h-8"></i>
             </div>
-            
-            <h2 class="text-2xl font-bold text-gray-900 mb-1.5">{{ $quiz->title }}</h2>
-            <p class="text-xs text-gray-500 mb-5">{{ $quiz->course->title ?? '' }} &bull; {{ $quiz->questions->count() }} Butir Soal</p>
-            
+
+            <h2 class="text-2xl font-bold text-slate-900 mb-1.5">{{ $quiz->title }}</h2>
+            <p class="text-xs text-slate-500 mb-6">{{ $quiz->course->title ?? '' }} &bull; {{ $quiz->questions->count() }} Butir Soal</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left">
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">Percobaan</span>
+                    <span class="text-sm font-bold text-slate-900">{{ $usedAttempts }} / {{ $settings['max_attempts'] ?? 'Tanpa Batas' }}</span>
+                </div>
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">Mengulang</span>
+                    <span class="text-sm font-bold text-slate-900">{{ $settings['allow_retake'] ? 'Diizinkan' : 'Tidak Diizinkan' }}</span>
+                </div>
+            </div>
+
+            @if($submissionHistory->isNotEmpty())
+            <div class="mb-5 text-left">
+                <span class="block text-xs font-semibold text-slate-700 mb-2">Riwayat Percobaan</span>
+                <div class="space-y-2">
+                    @foreach($submissionHistory as $history)
+                    <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white text-xs">
+                        <span>Percobaan {{ $history->attempt_number }}{{ $history->is_retake ? ' (Ujian Ulang)' : '' }}</span>
+                        <strong>{{ $history->score !== null ? $history->score . ' / 100' : 'Belum dinilai' }}</strong>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
             <!-- Box Durasi & Waktu Ujian -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 text-left">
-                <div class="p-3.5 bg-blue-50/60 rounded-xl border border-blue-200">
-                    <span class="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block mb-1">Durasi Ujian</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left">
+                <div class="p-3.5 bg-primary-50/70 rounded-xl border border-primary-100">
+                    <span class="text-[11px] font-semibold text-primary-700 uppercase tracking-wider block mb-1">Durasi Ujian</span>
                     <div class="flex items-center gap-2">
-                        <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        <span class="text-sm font-bold text-blue-900">{{ $quiz->formatted_duration }}</span>
+                        <i data-lucide="clock" class="w-4 h-4 text-primary shrink-0"></i>
+                        <span class="text-sm font-bold text-slate-900">
+                            @if(($settings['duration'] ?? null) > 0)
+                                {{ intdiv($settings['duration'], 60) > 0 ? intdiv($settings['duration'], 60).' Jam ' : '' }}{{ ($settings['duration'] % 60) > 0 ? ($settings['duration'] % 60).' Menit' : '' }}
+                            @else
+                                Tanpa Batas Durasi
+                            @endif
+                        </span>
                     </div>
                 </div>
 
-                <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
-                    <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-1">Tenggat Waktu</span>
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">Tenggat Waktu</span>
                     <div class="flex items-center gap-2">
-                        <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                        <span class="text-sm font-bold text-gray-800">{{ $quiz->deadline ? $quiz->deadline->format('d M Y, H:i') . ' WIB' : 'Tidak Dibatasi' }}</span>
+                        <i data-lucide="calendar" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                        <span class="text-sm font-bold text-slate-800">{{ $settings['deadline'] ? $settings['deadline']->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB' : 'Tidak Dibatasi' }}</span>
                     </div>
                 </div>
             </div>
 
-            @if($quiz->duration && $quiz->duration > 0)
-            <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 mb-6 text-left flex items-start gap-2.5">
-                <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            @if(($settings['duration'] ?? null) && $settings['duration'] > 0)
+            <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 mb-5 text-left flex items-start gap-2.5">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
                 <div class="leading-relaxed">
                     <strong class="block mb-0.5">Ketentuan Timer Countdown:</strong>
-                    Timer pengerjaan sebesar <strong>{{ $quiz->formatted_duration }}</strong> akan langsung berjalan setelah Anda menekan tombol di bawah. Timer tetap berjalan dan tidak dapat dijeda meskipun Anda me-refresh halaman atau menutup peramban. Sistem akan otomatis menutup dan mengumpulkan ujian ketika waktu habis.
+                    Timer pengerjaan <strong>{{ intdiv($settings['duration'], 60) > 0 ? intdiv($settings['duration'], 60).' Jam ' : '' }}{{ ($settings['duration'] % 60) > 0 ? ($settings['duration'] % 60).' Menit' : '' }}</strong> berjalan otomatis di server setelah Anda memulai ujian dan tetap berjalan meskipun halaman di-refresh.
                 </div>
             </div>
             @endif
 
             @if($quiz->description)
-            <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 text-xs text-gray-600 mb-6 text-left leading-relaxed">
-                <span class="font-bold text-gray-700 block mb-1">Petunjuk Ujian:</span>
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 mb-5 text-left leading-relaxed">
+                <span class="font-bold text-slate-800 block mb-1">Petunjuk Ujian:</span>
                 {{ $quiz->description }}
             </div>
             @endif
 
-            <p id="monitoring-notice" class="text-sm text-gray-600 my-4">Saat pengawasan aktif, EDUVA mencatat kehilangan fokus, perubahan visibilitas, fullscreen, dan interaksi sesuai aturan guru. Nama aplikasi lain, isi clipboard, layar, serta aktivitas perangkat lain tidak direkam. Kehilangan koneksi bukan pelanggaran. Memulai ujian berarti Anda memahami pemberitahuan ini.</p>
-            @php($examPolicy = array_replace(\App\Services\ExamMonitoringService::policy($quiz), $examSession?->policy_snapshot ?? []))
-            <div class="p-3 bg-blue-50 text-left text-sm my-3">Pengawasan: {{ $examPolicy['enabled'] ? 'Aktif' : 'Nonaktif' }} • Fullscreen: {{ $examPolicy['fullscreen'] ? 'Diperlukan' : 'Opsional' }} • Ambang insiden: {{ $examPolicy['threshold'] }} • Auto-submit pada ambang: {{ $examPolicy['auto_submit'] ? 'YA' : 'Tidak' }}. Batasan clipboard/menu: {{ $examPolicy['restrict_clipboard'] ? 'Aktif' : 'Sesuai pengaturan guru' }}.</div>
-            <label class="block text-sm my-3"><input type="checkbox" x-model="acknowledged"> Saya memahami aturan dan kebijakan pengawasan ujian.</label>
-            <button 
+            <p id="monitoring-notice" class="text-xs text-slate-600 my-4 text-left leading-relaxed">
+                Saat pengawasan aktif, EDUVA mencatat kehilangan fokus, perubahan visibilitas, fullscreen, dan interaksi sesuai aturan guru. Nama aplikasi lain, URL tab lain, isi clipboard, layar, serta aktivitas perangkat lain tidak direkam. Kehilangan koneksi bukan pelanggaran.
+            </p>
+            <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs text-slate-700 my-3 space-y-1">
+                <div><strong>Pengawasan:</strong> {{ $examPolicy['enabled'] ? 'Aktif' : 'Nonaktif' }} &bull; <strong>Fullscreen:</strong> {{ $examPolicy['fullscreen'] ? 'Diperlukan' : 'Opsional' }}</div>
+                <div><strong>Batas Perpindahan Tab:</strong> {{ $examPolicy['threshold'] ?? 3 }}x &bull; <strong>Tindakan:</strong> {{ ['warning' => 'Peringatan', 'lock_exam' => 'Kunci Ujian', 'auto_submit' => 'Kumpulkan Otomatis', 'close_exam' => 'Tutup Ujian'][$examPolicy['threshold_action'] ?? 'warning'] ?? 'Peringatan' }}</div>
+            </div>
+
+            <label class="flex items-center justify-center gap-2 text-xs font-medium text-slate-700 my-4 cursor-pointer select-none">
+                <input type="checkbox" x-model="acknowledged" class="w-4 h-4 rounded text-primary border-slate-300 focus:ring-primary/20">
+                <span>Saya memahami aturan dan kebijakan pengawasan ujian.</span>
+            </label>
+
+            <button
                 aria-describedby="monitoring-notice"
-                type="button" 
-                @click="startExam()" 
-                :disabled="starting || !acknowledged"
-                class="w-full sm:w-auto px-8 py-3.5 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg transition-all hover:scale-105 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                type="button"
+                @click="startExam()"
+                :disabled="starting || !acknowledged || {{ $canStartRetake || $isStarted ? 'false' : 'true' }}"
+                class="eduva-btn-primary w-full sm:w-auto px-8 py-3"
             >
                 <template x-if="!starting">
-                    <div class="inline-flex items-center gap-2">
+                    <span class="inline-flex items-center gap-2">
                         <span>Mulai Ujian Sekarang</span>
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                    </div>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </span>
                 </template>
                 <template x-if="starting">
                     <span>Menyiapkan Sesi Ujian...</span>
@@ -114,33 +160,54 @@
         </div>
     </div>
 
-    <!-- ================= 2. LEMBAR PENGERJAAN SOAL ================= -->
+    <!-- ================= 2. LEMBAR PENGERJAAN SOAL (SINGLE QUESTION) ================= -->
     <div class="w-full flex-1 flex flex-col" x-show="started" x-cloak>
-        <!-- Sticky Header Bar: Timer Countdown & Info -->
-        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-2xs py-3 px-4 sm:px-8">
-            <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+        <!-- Sticky Header Bar -->
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 py-3 px-4 sm:px-8">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <div class="w-9 h-9 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-sm text-gray-900 line-clamp-1">{{ $quiz->title }}</h3>
-                        <p class="text-[11px] text-gray-500">{{ $quiz->questions->count() }} Soal &bull; Total Poin: {{ $quiz->questions->sum('points') }}</p>
+                        <h3 class="font-bold text-sm text-slate-900 line-clamp-1">{{ $quiz->title }}</h3>
+                        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                            <span>Soal <strong x-text="currentIndex + 1">1</strong> dari {{ $quiz->questions->count() }}</span>
+                            <span>&bull;</span>
+                            <span>Terjawab: <strong class="text-emerald-600" x-text="answeredCount">0</strong>/{{ $quiz->questions->count() }}</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Indikator Status Penyimpanan -->
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium"
+                        :class="{
+                            'bg-emerald-50 border-emerald-200 text-emerald-700': saveStatus === 'saved',
+                            'bg-primary-50 border-primary-100 text-primary-700': saveStatus === 'saving',
+                            'bg-rose-50 border-rose-200 text-rose-700': saveStatus === 'offline'
+                        }">
+                        <span class="w-2 h-2 rounded-full"
+                            :class="{
+                                'bg-emerald-500': saveStatus === 'saved',
+                                'bg-primary animate-ping': saveStatus === 'saving',
+                                'bg-rose-500': saveStatus === 'offline'
+                            }"></span>
+                        <span x-text="saveStatus === 'saving' ? 'Menyimpan...' : (saveStatus === 'offline' ? 'Offline (tersimpan lokal)' : 'Tersimpan')">Tersimpan</span>
+                    </div>
+
                     <!-- Deteksi Tab Switch Badge -->
                     @if($quiz->detect_tab_switch)
-                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold"
+                        :class="violationCount >= threshold ? 'bg-rose-50 border-rose-200 text-rose-700' : (violationCount >= Math.max(1, threshold - 1) ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-amber-50 border-amber-200 text-amber-800')">
                         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                        <span>Pindah Tab: <strong x-text="violationCount">0</strong>x</span>
+                        <span>Pindah Tab: <strong x-text="violationCount">0</strong> / <span x-text="threshold">{{ $examPolicy['threshold'] ?? 3 }}</span></span>
                     </div>
                     @endif
 
                     <!-- Countdown Timer Widget -->
                     <template x-if="hasDuration">
-                        <div 
+                        <div
                             class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-mono font-bold shadow-2xs transition-colors"
                             :class="{
                                 'bg-slate-900 text-white border-slate-800': remainingSeconds > 300,
@@ -148,123 +215,312 @@
                                 'bg-rose-600 text-white border-rose-700 animate-pulse': remainingSeconds <= 60
                             }"
                         >
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
+                            <i data-lucide="clock" class="w-4 h-4 shrink-0"></i>
                             <span class="tracking-wider text-sm" x-text="timerDisplay">00:00:00</span>
                         </div>
                     </template>
                 </div>
             </div>
 
-            <!-- Banner Peringatan Waktu Hampir Habis -->
-            <div x-show="hasDuration && remainingSeconds <= 300 && remainingSeconds > 60" x-transition class="max-w-5xl mx-auto mt-2">
-                <div class="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-lg text-xs flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                        <span>Peringatan: Waktu ujian tersisa kurang dari 5 menit. Segera periksa kelengkapan jawaban Anda.</span>
-                    </div>
+            <!-- Progress Bar -->
+            @if($quiz->questions->count() > 0)
+            <div class="max-w-7xl mx-auto mt-2.5">
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-primary transition-all duration-300 rounded-full" :style="'width: ' + Math.round((answeredCount / {{ $quiz->questions->count() }}) * 100) + '%'"></div>
                 </div>
             </div>
-
-            <div x-show="hasDuration && remainingSeconds <= 60 && remainingSeconds > 0" x-transition class="max-w-5xl mx-auto mt-2">
-                <div class="bg-rose-50 border border-rose-300 text-rose-800 px-3 py-1.5 rounded-lg text-xs flex items-center justify-between font-bold">
-                    <div class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                        <span>PERINGATAN KRITIS: Waktu tersisa kurang dari 1 menit! Sistem akan otomatis mengumpulkan seluruh jawaban Anda ketika waktu habis.</span>
-                    </div>
-                </div>
-            </div>
+            @endif
         </header>
 
-        <!-- Konten Butir Soal -->
-        <main class="max-w-4xl mx-auto py-8 px-4 w-full flex-1">
+        <!-- Konten Utama: Soal Tunggal + Panel Navigasi -->
+        <main class="max-w-7xl mx-auto py-6 sm:py-8 px-4 sm:px-8 w-full flex-1">
             <form data-return-url="{{ route('kelas.show', $quiz->course_id) }}" x-ref="examForm" method="POST" action="{{ route('kuis.submit', $quiz->id) }}" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="is_timeout" x-model="isTimeOut">
-                
-                @forelse($quiz->questions as $index => $q)
-                <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-2xs border border-gray-200 mb-5">
-                    <div class="flex items-start justify-between gap-3 mb-4">
-                        <span class="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 font-bold text-xs rounded-lg border border-slate-200">
-                            Soal #{{ $index + 1 }} ({{ $q->points }} Poin)
-                        </span>
-                        <span class="text-xs text-gray-400 font-medium">
-                            {{ $q->type === 'multiple_choice' ? 'Pilihan Ganda' : 'Esai' }}
-                        </span>
-                    </div>
 
-                    <p class="text-sm font-medium text-gray-900 mb-6 leading-relaxed whitespace-pre-line">
-                        {{ $q->question_text }}
-                    </p>
-                    
-                    @if($q->type === 'multiple_choice')
-                    <div class="space-y-2.5">
-                        @foreach($q->options as $optIndex => $opt)
-                        <label class="flex items-center p-3.5 border border-gray-200 rounded-xl hover:bg-indigo-50/60 cursor-pointer transition-colors group">
-                            <input type="radio" name="answers[{{ $q->id }}]" value="{{ $opt->id }}" class="w-4 h-4 text-primary border-gray-300 focus:ring-primary">
-                            <span class="w-6 font-bold text-xs text-gray-400 group-hover:text-primary ml-2">{{ chr(65 + $optIndex) }}.</span>
-                            <span class="ml-1 text-sm text-gray-700 group-hover:text-primary font-medium">{{ $opt->option_text }}</span>
-                        </label>
-                        @endforeach
-                    </div>
-                    @else
-                    <div class="space-y-4">
-                        <textarea name="answers[{{ $q->id }}]" rows="4" class="w-full text-sm rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-20" placeholder="Ketikkan jawaban uraian Anda di sini..."></textarea>
-                        
-                        <div class="p-3.5 bg-gray-50 border border-gray-200 rounded-xl">
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Lampirkan file jawaban tambahan (Opsional)</label>
-                            <input type="file" name="files[{{ $q->id }}]" class="w-full text-xs text-gray-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 transition-colors">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Kolom Kiri: Satu Soal Aktif -->
+                    <div class="lg:col-span-8 space-y-5">
+                        @forelse($quiz->questions as $index => $q)
+                        <div
+                            x-show="currentIndex === {{ $index }}"
+                            class="bg-white p-6 sm:p-8 rounded-2xl shadow-card border border-slate-200/80"
+                        >
+                            <div class="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center px-3 py-1 bg-primary-50 text-primary-700 font-bold text-xs rounded-lg border border-primary-100">
+                                        Soal #{{ $index + 1 }}
+                                    </span>
+                                    <span class="text-xs font-semibold text-slate-500">({{ $q->points }} Poin)</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span x-show="isFlagged({{ $q->id }})" x-cloak class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold">
+                                        <i data-lucide="flag" class="w-3 h-3"></i> Ditandai
+                                    </span>
+                                    <span class="text-xs text-slate-400 font-medium">
+                                        {{ $q->type === 'multiple_choice' ? 'Pilihan Ganda' : 'Esai' }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Konten Soal (Rich Text + Gambar) -->
+                            <div class="rich-content text-sm sm:text-base font-medium text-slate-900 mb-6 select-text">
+                                {!! \App\Services\HtmlSanitizer::sanitize($q->question_text) !!}
+                            </div>
+
+                            @if($q->type === 'multiple_choice')
+                            <div class="space-y-2.5">
+                                @foreach($q->options as $optIndex => $opt)
+                                <label
+                                    class="flex items-start p-3.5 border rounded-xl cursor-pointer transition-all group"
+                                    :class="String(answers[{{ $q->id }}] ?? '') === '{{ $opt->id }}' ? 'border-primary bg-primary-50/50 ring-1 ring-primary/20' : 'border-slate-200 hover:bg-slate-50'"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="answers[{{ $q->id }}]"
+                                        value="{{ $opt->id }}"
+                                        :checked="String(answers[{{ $q->id }}] ?? '') === '{{ $opt->id }}'"
+                                        @change="setMcqAnswer({{ $q->id }}, '{{ $opt->id }}')"
+                                        class="w-4 h-4 mt-0.5 text-primary border-slate-300 focus:ring-primary shrink-0"
+                                    >
+                                    <span class="w-6 font-bold text-xs text-slate-400 group-hover:text-primary ml-2.5 mt-0.5 shrink-0">{{ chr(65 + $optIndex) }}.</span>
+                                    <div class="rich-content rich-content-inline ml-1 text-sm text-slate-800 font-medium flex-1">
+                                        {!! \App\Services\HtmlSanitizer::sanitize($opt->option_text) !!}
+                                    </div>
+                                </label>
+                                @endforeach
+                            </div>
+                            @else
+                            <div class="space-y-4 select-text" @rich-editor-change="setEssayAnswer({{ $q->id }}, $event.detail.value)">
+                                <x-rich-editor
+                                    :name="'answers[' . $q->id . ']'"
+                                    :value="$draftAnswers[$q->id] ?? ''"
+                                    :uploadUrl="$essayUploadUrl"
+                                    placeholder="Ketikkan jawaban uraian Anda atau tempel/unggah gambar pendukung di sini..."
+                                />
+
+                                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lampirkan file dokumen tambahan (Opsional)</label>
+                                    <input type="file" name="files[{{ $q->id }}]" class="w-full text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 transition-colors">
+                                </div>
+                            </div>
+                            @endif
+
+                            <!-- Tombol Navigasi Bawah Soal -->
+                            <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        @click="prevQuestion()"
+                                        :disabled="currentIndex === 0"
+                                        class="eduva-btn-secondary text-xs py-2 px-3.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    >
+                                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                        <span>Sebelumnya</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        @click="toggleFlag({{ $q->id }})"
+                                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
+                                        :class="isFlagged({{ $q->id }}) ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-amber-50'"
+                                    >
+                                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                        <span x-text="isFlagged({{ $q->id }}) ? 'Hapus Tanda' : 'Tandai untuk Ditinjau'"></span>
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    @if($index < $quiz->questions->count() - 1)
+                                    <button
+                                        type="button"
+                                        @click="nextQuestion()"
+                                        class="eduva-btn-primary text-xs py-2 px-4"
+                                    >
+                                        <span>Selanjutnya</span>
+                                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                    </button>
+                                    @else
+                                    <button
+                                        type="button"
+                                        @click="submitConfirmModal = true"
+                                        class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                                    >
+                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                        <span>Kumpulkan Ujian</span>
+                                    </button>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
+                        @empty
+                        <div class="bg-white p-8 rounded-2xl shadow-xs border border-slate-200 text-center text-slate-500 text-sm">
+                            Belum ada soal untuk kuis ini.
+                        </div>
+                        @endforelse
                     </div>
-                    @endif
-                </div>
-                @empty
-                <div class="bg-white p-8 rounded-2xl shadow-xs border border-gray-200 mb-6 text-center text-gray-500 text-sm">
-                    Belum ada soal untuk kuis ini.
-                </div>
-                @endforelse
 
-                <div class="flex justify-end mt-8 pb-12">
-                    <button type="submit"  class="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md hover:shadow-lg transition-all inline-flex items-center gap-2 cursor-pointer">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                        <span>Selesai & Kumpulkan Ujian</span>
-                    </button>
+                    <!-- Kolom Kanan: Panel Navigasi Nomor Soal -->
+                    @if($quiz->questions->count() > 0)
+                    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h4 class="font-bold text-sm text-slate-900">Navigasi Soal</h4>
+                                <span class="text-xs font-semibold text-slate-500" x-text="answeredCount + ' / ' + totalQuestions + ' Terjawab'"></span>
+                            </div>
+
+                            <!-- Grid Nomor Soal -->
+                            <div class="grid grid-cols-5 gap-2 mb-5">
+                                @foreach($quiz->questions as $idx => $navQ)
+                                <button
+                                    type="button"
+                                    @click="goToQuestion({{ $idx }})"
+                                    class="h-10 rounded-xl border text-xs font-bold transition-all flex items-center justify-center relative cursor-pointer"
+                                    :class="{
+                                        'ring-2 ring-primary border-primary bg-primary-50 text-primary-700': currentIndex === {{ $idx }},
+                                        'bg-amber-100 border-amber-400 text-amber-900': currentIndex !== {{ $idx }} && isFlagged({{ $navQ->id }}),
+                                        'bg-emerald-50 border-emerald-400 text-emerald-800': currentIndex !== {{ $idx }} && !isFlagged({{ $navQ->id }}) && isAnswered({{ $navQ->id }}),
+                                        'bg-white border-slate-200 text-slate-600 hover:bg-slate-50': currentIndex !== {{ $idx }} && !isFlagged({{ $navQ->id }}) && !isAnswered({{ $navQ->id }})
+                                    }"
+                                >
+                                    <span>{{ $idx + 1 }}</span>
+                                    <span x-show="isFlagged({{ $navQ->id }})" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 border border-white"></span>
+                                </button>
+                                @endforeach
+                            </div>
+
+                            <!-- Legenda Status -->
+                            <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600 pt-3 border-t border-slate-100 mb-5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded bg-primary-50 border-2 border-primary"></span>
+                                    <span>Sedang dibuka</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded bg-emerald-50 border border-emerald-400"></span>
+                                    <span>Sudah dijawab</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded bg-amber-100 border border-amber-400"></span>
+                                    <span>Ditandai tinjau</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded bg-white border border-slate-300"></span>
+                                    <span>Belum dijawab</span>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="submitConfirmModal = true"
+                                class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Kumpulkan Ujian</span>
+                            </button>
+                        </div>
+                    </aside>
+                    @endif
                 </div>
             </form>
         </main>
     </div>
     @endif
 
-    <!-- Overlay Otomatis Saat Waktu Habis (Auto Submit Non-Dismissible) -->
-    <div x-show="timeOutOverlay" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" style="display: none;" x-transition>
-        <div class="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-2xl border border-gray-150">
-            <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-pulse">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+    <!-- Modal Konfirmasi Pengumpulan Ujian -->
+    <div x-show="submitConfirmModal" class="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4" style="display: none;" x-transition>
+        <div class="bg-white p-6 sm:p-8 rounded-2xl max-w-md w-full shadow-2xl border border-slate-200">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
             </div>
-            <h3 class="text-xl font-bold text-gray-900 mb-2">Waktu Ujian Telah Habis!</h3>
-            <p class="text-xs text-gray-600 mb-6 leading-relaxed">
-                Batas waktu pengerjaan telah berakhir. Sistem sedang otomatis mengumpulkan dan menyimpan lembar jawaban Anda ke server...
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Konfirmasi Pengumpulan Ujian</h3>
+            <p class="text-xs text-slate-500 mb-5">Periksa ringkasan pengerjaan Anda sebelum mengirim jawaban akhir.</p>
+
+            <div class="space-y-2.5 mb-6 text-xs">
+                <div class="flex justify-between items-center p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                    <span class="font-medium">Soal Terjawab</span>
+                    <span class="font-bold text-sm" x-text="answeredCount">0</span>
+                </div>
+                <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
+                    <span class="font-medium">Soal Belum Dijawab</span>
+                    <span class="font-bold text-sm" x-text="unansweredCount">0</span>
+                </div>
+                <div class="flex justify-between items-center p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                    <span class="font-medium">Ditandai untuk Ditinjau</span>
+                    <span class="font-bold text-sm" x-text="flaggedCount">0</span>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5">
+                <button type="button" @click="submitConfirmModal = false" class="eduva-btn-secondary text-xs py-2.5">Periksa Lagi</button>
+                <button type="button" @click="confirmManualSubmit()" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                    <span>Ya, Kumpulkan Sekarang</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay Otomatis Saat Waktu Habis -->
+    <div x-show="timeOutOverlay" class="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4" style="display: none;" x-transition>
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-2xl border border-slate-200">
+            <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-pulse">
+                <i data-lucide="clock" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Waktu Ujian Telah Habis!</h3>
+            <p class="text-xs text-slate-600 mb-6 leading-relaxed">
+                Sistem sedang otomatis mengumpulkan dan menyimpan lembar jawaban Anda ke server...
             </p>
-            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div class="bg-rose-600 h-2 rounded-full animate-pulse w-full"></div>
             </div>
         </div>
     </div>
 
+    <div x-show="accessRestriction" x-cloak class="fixed inset-0 z-[250] min-h-screen flex items-center justify-center bg-slate-950/95 p-5 text-center" role="alertdialog" aria-modal="true">
+        <div class="max-w-lg w-full rounded-3xl border border-white/10 bg-white p-8 shadow-2xl">
+            <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl"
+                :class="accessRestriction === 'locked' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'">
+                <i data-lucide="shield-alert" class="h-8 w-8"></i>
+            </div>
+            <h2 class="text-xl font-extrabold text-slate-900" x-text="accessRestriction === 'locked' ? 'Ujian Dikunci' : 'Akses Ujian Dihentikan'"></h2>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">Batas perpindahan tab telah tercapai. Jawaban tersimpan terakhir tetap aman.</p>
+            <p class="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+                Percobaan {{ $examSession?->attempt_number ?? 1 }} &bull;
+                Pelanggaran <strong x-text="violationCount"></strong> / <strong x-text="threshold"></strong>
+            </p>
+            <template x-if="accessRestriction === 'closed' && allowResumeAfterThreshold">
+                <button type="button" @click="resumeAfterClose()" :disabled="resumingExam" class="eduva-btn-primary mt-5 w-full justify-center">
+                    <span x-text="resumingExam ? 'Membuka kembali ujian...' : 'Kembali ke Soal'"></span>
+                </button>
+            </template>
+            <p x-show="accessRestriction === 'locked' || !allowResumeAfterThreshold" class="mt-5 text-xs font-medium text-slate-600">
+                Akses dihentikan oleh kebijakan ujian. Hubungi guru untuk meminta peninjauan atau membuka kembali sesi.
+            </p>
+            <a href="{{ route('kelas.show', $quiz->course_id) }}" class="mt-4 inline-flex text-xs font-semibold text-primary hover:underline">Kembali ke kelas</a>
+        </div>
+    </div>
+
     <!-- Modal Peringatan Pelanggaran Deteksi Pindah Tab -->
-    <div x-show="violationModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-xs p-4" style="display: none;" x-transition>
-        <div class="bg-white p-6 sm:p-8 rounded-2xl max-w-md w-full text-center shadow-2xl border border-gray-100">
-            <div class="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+    <div x-show="violationModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4" style="display: none;" x-transition>
+        <div class="bg-white p-6 sm:p-8 rounded-2xl max-w-md w-full text-center shadow-2xl border border-slate-200">
+            <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-7 h-7"></i>
             </div>
-            <h3 class="text-lg font-bold text-gray-900 mb-2">Peringatan Berpindah Halaman!</h3>
-            <p class="text-xs text-gray-600 mb-2 leading-relaxed" x-text="violationMessage"></p>
-            <div class="p-3 bg-red-50 rounded-xl border border-red-100 text-[11px] text-red-700 mb-6 text-left">
-                <strong>Catatan:</strong> Kejadian ini telah dicatat dalam riwayat ujian guru beserta waktu kejadiannya. Ujian Anda tidak dibatalkan, namun harap tetap berada di halaman ujian hingga selesai.
+            <h3 class="text-lg font-bold text-slate-900 mb-2">Peringatan Perpindahan Halaman</h3>
+            <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                Perhatian! Sistem mendeteksi bahwa Anda meninggalkan halaman ujian. Aktivitas ini telah dicatat.
+            </p>
+            <div class="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-xs text-rose-800 mb-5 text-left space-y-1">
+                <div><strong>Perpindahan Tab:</strong> <span x-text="violationCount">0</span> dari batas <span x-text="threshold">{{ $examPolicy['threshold'] ?? 3 }}</span>x</div>
+                <p class="text-[11px]" x-show="violationCount >= Math.max(1, threshold - 1) && violationCount < threshold">
+                    Peringatan: Anda mendekati batas maksimal perpindahan tab.
+                </p>
+                <p class="text-[11px] font-bold" x-show="violationCount >= threshold">
+                    Batas perpindahan tab telah tercapai.
+                </p>
+                <p class="text-[11px] text-rose-700" x-text="violationMessage"></p>
             </div>
-            <button @click="dismissViolation()" class="w-full px-5 py-3 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors cursor-pointer">
-                Saya Mengerti, Kembali Mengerjakan Ujian
+            <button type="button" @click="dismissViolation()" class="w-full px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer">
+                Saya Mengerti, Kembali ke Ujian
             </button>
         </div>
     </div>
@@ -274,22 +530,179 @@
             Alpine.data('examApp', () => ({
                 started: {{ $isStarted ? 'true' : 'false' }},
                 starting: false,
+                resumingExam: false,
+                attemptSessionId: {{ $examSession?->id ?? 'null' }},
+                accessRestriction: {{ Js::from($examSession?->access_restriction) }},
+                allowResumeAfterThreshold: {{ ($examPolicy['allow_resume_after_threshold'] ?? false) ? 'true' : 'false' }},
                 acknowledged: false,
                 detectTabSwitch: {{ $quiz->detect_tab_switch ? 'true' : 'false' }},
-                hasDuration: {{ $quiz->duration && $quiz->duration > 0 ? 'true' : 'false' }},
+                threshold: {{ (int) ($examPolicy['threshold'] ?? 3) }},
+                hasDuration: {{ ($settings['duration'] ?? null) && $settings['duration'] > 0 ? 'true' : 'false' }},
                 remainingSeconds: {{ $remainingSeconds >= 0 ? $remainingSeconds : 0 }},
                 isTimeOut: false,
                 timeOutOverlay: false,
+                submitConfirmModal: false,
                 quizId: {{ $quiz->id }},
+                currentIndex: 0,
+                totalQuestions: {{ $quiz->questions->count() }},
+                questionIds: @json($quiz->questions->pluck('id')->values()),
+                answers: @json($draftAnswers ?: new stdClass()),
+                flagged: @json($initialFlagged),
+                saveStatus: 'saved',
+                _autosaveTimer: null,
                 violationModal: false,
                 violationMessage: '',
-                violationCount: 0,
+                violationCount: {{ (int) ($examSession?->violation_count ?? 0) }},
                 lastViolationTime: 0,
                 timerInterval: null,
-                
+
+                get storageKey() {
+                    return `eduva_exam_draft_${this.quizId}_${this.attemptSessionId || 'pending'}`;
+                },
+
+                get answeredCount() {
+                    return this.questionIds.filter(id => this.isAnswered(id)).length;
+                },
+
+                get unansweredCount() {
+                    return Math.max(0, this.totalQuestions - this.answeredCount);
+                },
+
+                get flaggedCount() {
+                    return this.flagged.length;
+                },
+
                 init() {
+                    // Restore unsynced local draft if newer/present
+                    try {
+                        const localRaw = sessionStorage.getItem(this.storageKey);
+                        if (localRaw) {
+                            const parsed = JSON.parse(localRaw);
+                            if (parsed && typeof parsed === 'object') {
+                                this.answers = { ...this.answers, ...(parsed.answers || {}) };
+                                if (Array.isArray(parsed.flagged)) {
+                                    this.flagged = parsed.flagged;
+                                }
+                            }
+                        }
+                    } catch (e) {}
+
+                    window.addEventListener('online', () => {
+                        if (this.started) {
+                            this.persistAutosave();
+                        }
+                    });
+
                     if (this.started) {
                         this.startMonitoring();
+                    }
+                },
+
+                isAnswered(qId) {
+                    const val = this.answers[qId];
+                    if (val === undefined || val === null) return false;
+                    const str = String(val).trim();
+                    if (str === '') return false;
+                    if (/<img\b/i.test(str)) return true;
+                    const plain = str.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '').trim();
+                    return plain.length > 0;
+                },
+
+                isFlagged(qId) {
+                    return this.flagged.includes(Number(qId));
+                },
+
+                toggleFlag(qId) {
+                    const id = Number(qId);
+                    if (this.flagged.includes(id)) {
+                        this.flagged = this.flagged.filter(item => item !== id);
+                    } else {
+                        this.flagged = [...this.flagged, id];
+                    }
+                    this.queueAutosave();
+                },
+
+                goToQuestion(index) {
+                    if (index >= 0 && index < this.totalQuestions) {
+                        this.currentIndex = index;
+                        this.persistAutosave();
+                    }
+                },
+
+                prevQuestion() {
+                    this.goToQuestion(this.currentIndex - 1);
+                },
+
+                nextQuestion() {
+                    this.goToQuestion(this.currentIndex + 1);
+                },
+
+                setMcqAnswer(qId, optionId) {
+                    this.answers[qId] = String(optionId);
+                    this.queueAutosave(true);
+                },
+
+                setEssayAnswer(qId, html) {
+                    this.answers[qId] = html;
+                    this.queueAutosave(false);
+                },
+
+                queueAutosave(immediate = false) {
+                    try {
+                        sessionStorage.setItem(this.storageKey, JSON.stringify({
+                            answers: this.answers,
+                            flagged: this.flagged,
+                        }));
+                    } catch (e) {}
+
+                    this.saveStatus = navigator.onLine ? 'saving' : 'offline';
+                    clearTimeout(this._autosaveTimer);
+                    this._autosaveTimer = setTimeout(() => {
+                        this.persistAutosave();
+                    }, immediate ? 150 : 600);
+                },
+
+                async persistAutosave() {
+                    if (!this.started) return;
+                    if (!navigator.onLine) {
+                        this.saveStatus = 'offline';
+                        return;
+                    }
+
+                    this.saveStatus = 'saving';
+                    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+                    try {
+                        const res = await fetch(`/kuis/${this.quizId}/autosave`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': token,
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                answers: this.answers,
+                                flagged: this.flagged,
+                            }),
+                        });
+
+                        if (res.ok) {
+                            this.saveStatus = 'saved';
+                        } else if (res.status === 409) {
+                            this.saveStatus = 'saved';
+                        } else {
+                            this.saveStatus = 'offline';
+                        }
+                    } catch (e) {
+                        this.saveStatus = 'offline';
+                    }
+                },
+
+                confirmManualSubmit() {
+                    this.submitConfirmModal = false;
+                    try { sessionStorage.removeItem(this.storageKey); } catch (e) {}
+                    if (this.$refs.examForm) {
+                        this.$refs.examForm.submit();
                     }
                 },
 
@@ -313,6 +726,7 @@
                     .then(data => {
                         this.starting = false;
                         if (data.status === 'success') {
+                            this.attemptSessionId = data.session_id;
                             this.started = true;
                             if (data.remaining_seconds >= 0) {
                                 this.remainingSeconds = data.remaining_seconds;
@@ -325,9 +739,29 @@
                     .catch(err => {
                         this.starting = false;
                         console.error('Error starting exam:', err);
-                        // Sesi harus dikonfirmasi server
                         alert('Sesi belum dimulai. Periksa koneksi dan coba kembali.');
                     });
+                },
+
+                async resumeAfterClose() {
+                    if (this.resumingExam) return;
+                    this.resumingExam = true;
+                    try {
+                        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        const response = await fetch(`/kuis/${this.quizId}/monitoring/resume`, {
+                            method: 'POST',
+                            headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }
+                        });
+                        const result = await response.json();
+                        if (!response.ok) throw new Error(result.message || 'Ujian belum dapat dilanjutkan.');
+                        this.accessRestriction = null;
+                        this._monitorStarted = false;
+                        await this.startMonitoring();
+                    } catch (error) {
+                        alert(error.message || 'Ujian belum dapat dilanjutkan.');
+                    } finally {
+                        this.resumingExam = false;
+                    }
                 },
 
                 async startMonitoring() {

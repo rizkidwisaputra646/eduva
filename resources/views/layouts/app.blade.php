@@ -10,27 +10,30 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-[#F5F8FC] text-[#263445] overflow-x-hidden" x-data="{ sidebarOpen: false }">
+<body class="font-sans antialiased bg-[#F8FAFC] text-slate-900 overflow-x-hidden" x-data="{ sidebarOpen: false }">
     <x-toast-notification />
     <div class="flex h-screen overflow-hidden">
         
         <!-- Mobile sidebar backdrop -->
-        <div x-show="sidebarOpen" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-black/40 lg:hidden" @click="sidebarOpen = false"></div>
+        <div x-show="sidebarOpen" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden" @click="sidebarOpen = false"></div>
 
         <!-- Sidebar -->
-        <aside x-cloak :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#E5EAF0] transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 flex flex-col shadow-lg lg:shadow-none">
-            <div class="flex items-center justify-center h-16 border-b border-[#E5EAF0]">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-[#438FCE] flex items-center justify-center text-white font-bold text-lg shadow-sm">
-                        E
+        <aside x-cloak :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200/80 transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 flex flex-col shadow-lg lg:shadow-none">
+            <div class="flex items-center justify-between h-16 px-5 border-b border-slate-200/80">
+                <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center text-white font-bold text-base shadow-xs">
+                        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
                     </div>
-                    <span class="font-bold text-xl tracking-tight text-[#263445]">Eduva</span>
-                </div>
+                    <span class="font-bold text-lg tracking-tight text-slate-900">EDUVA</span>
+                </a>
+                <button @click="sidebarOpen = false" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
             <div class="flex-1 overflow-y-auto py-4 px-3 space-y-1">

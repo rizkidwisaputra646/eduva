@@ -8,6 +8,8 @@ use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\JcTable;
 use PhpOffice\PhpWord\Style\Table as TableStyle;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use ZipArchive;
 use DOMDocument;
 use DOMXPath;
@@ -162,7 +164,7 @@ class WordQuestionService
      * @param  string  $type  ('multiple_choice' or 'essay')
      * @return array
      */
-    public function parseDocx($file, string $type = 'multiple_choice'): array
+    public function parseDocx($file, string $type = 'multiple_choice', ?int $quizId = null): array
     {
         $filePath = is_string($file) ? $file : $file->getRealPath();
 
@@ -190,6 +192,7 @@ class WordQuestionService
         }
 
         $xmlContent = $zip->getFromIndex($xmlIndex);
+        $mediaMap = $quizId ? $this->extractEmbeddedImages($zip, $quizId) : [];
         $zip->close();
 
         $dom = new DOMDocument();
@@ -200,11 +203,14 @@ class WordQuestionService
 
         $xpath = new DOMXPath($dom);
         $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $xpath->registerNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main');
+        $xpath->registerNamespace('r', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
+        $xpath->registerNamespace('v', 'urn:schemas-microsoft-com:vml');
 
         // Check for tables in document
         $tables = $xpath->query('//w:tbl');
         if ($tables->length > 0) {
-            return $this->parseFromTables($xpath, $tables, $type);
+            return $this->parseFromTables($xpath, $tables, $type, $mediaMap);
         }
 
         // Fallback: parse from paragraphs
@@ -212,9 +218,61 @@ class WordQuestionService
     }
 
     /**
+     * Extract embedded images from word/_rels/document.xml.rels and save them to authorized quiz storage.
+     */
+    protected function extractEmbeddedImages(ZipArchive $zip, int $quizId): array
+    {
+        $relsIndex = $zip->locateName('word/_rels/document.xml.rels');
+        if ($relsIndex === false) {
+            return [];
+        }
+
+        $relsXml = $zip->getFromIndex($relsIndex);
+        $relsDom = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $relsDom->loadXML($relsXml);
+        libxml_clear_errors();
+
+        $map = [];
+        foreach ($relsDom->getElementsByTagName('Relationship') as $rel) {
+            $typeAttr = $rel->getAttribute('Type');
+            if (! str_ends_with($typeAttr, '/image')) {
+                continue;
+            }
+
+            $rId = $rel->getAttribute('Id');
+            $target = ltrim($rel->getAttribute('Target'), '/');
+            if (! str_starts_with($target, 'word/')) {
+                $target = 'word/' . $target;
+            }
+
+            $imgIndex = $zip->locateName($target);
+            if ($imgIndex === false) {
+                continue;
+            }
+
+            $binary = $zip->getFromIndex($imgIndex);
+            if ($binary === false || strlen($binary) > 5 * 1024 * 1024) {
+                continue;
+            }
+
+            $ext = strtolower(pathinfo($target, PATHINFO_EXTENSION) ?: 'png');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+                $ext = 'png';
+            }
+
+            $filename = Str::uuid()->toString() . '.' . $ext;
+            Storage::disk('local')->put("quiz-media/{$quizId}/{$filename}", $binary);
+            $map[$rId] = route('quizzes.media.show', ['quiz' => $quizId, 'filename' => $filename], false);
+        }
+
+        return $map;
+    }
+
+    /**
      * Extract questions from tables in .docx
      */
-    protected function parseFromTables(DOMXPath $xpath, $tables, string $type): array
+    protected function parseFromTables(DOMXPath $xpath, $tables, string $type, array $mediaMap = []): array
     {
         $questions = [];
         $errors = [];
@@ -264,7 +322,7 @@ class WordQuestionService
 
                 $rowValues = [];
                 for ($c = 0; $c < $cells->length; $c++) {
-                    $rowValues[$c] = trim($this->extractCellText($xpath, $cells->item($c)));
+                    $rowValues[$c] = trim($this->extractCellText($xpath, $cells->item($c), $mediaMap));
                 }
 
                 if ($type === 'multiple_choice') {
@@ -551,16 +609,33 @@ class WordQuestionService
     }
 
     /**
-     * Helper to extract all text runs inside a node
+     * Helper to extract all text runs and embedded images inside a node
      */
-    protected function extractCellText(DOMXPath $xpath, $node): string
+    protected function extractCellText(DOMXPath $xpath, $node, array $mediaMap = []): string
     {
         $textNodes = $xpath->query('.//w:t', $node);
         $result = '';
         foreach ($textNodes as $t) {
             $result .= $t->nodeValue;
         }
-        return trim($result);
+        $result = trim($result);
+
+        if (! empty($mediaMap)) {
+            $imagesHtml = '';
+            $blips = $xpath->query('.//a:blip/@r:embed | .//v:imagedata/@r:id', $node);
+            foreach ($blips as $attr) {
+                $rId = $attr->nodeValue;
+                if (isset($mediaMap[$rId])) {
+                    $url = e($mediaMap[$rId]);
+                    $imagesHtml .= "<p><img src=\"{$url}\" alt=\"Gambar Soal\" style=\"width: 320px; max-width: 100%; height: auto;\" class=\"rounded-xl border border-slate-200 my-2\" /></p>";
+                }
+            }
+            if ($imagesHtml !== '') {
+                $result = ($result !== '' ? '<p>' . e($result) . '</p>' : '') . $imagesHtml;
+            }
+        }
+
+        return $result;
     }
 
     protected function getVal(array $row, int $index, string $default = ''): string

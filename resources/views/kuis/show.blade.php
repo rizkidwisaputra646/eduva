@@ -27,30 +27,241 @@
                 {{ session('info') }}
             </div>
         @endif
+        @if($errors->any())
+            <div role="alert" class="bg-rose-50 text-rose-700 p-3 rounded-xl border border-rose-200 text-xs font-medium">
+                {{ $errors->first() }}
+            </div>
+        @endif
 
-        <div class="bg-white rounded-xl shadow-xs border border-[#E5EAF0] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        @php
+            $mediaUploadUrl = route('quizzes.media.upload', $quiz->id);
+            $examPolicy = array_replace(\App\Services\ExamMonitoringService::policy($quiz), is_array($quiz->monitoring_policy) ? $quiz->monitoring_policy : []);
+            $thresholdAction = $examPolicy['threshold_action'] ?? ($examPolicy['auto_submit'] ? 'auto_submit' : 'warning');
+        @endphp
+
+        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <div class="flex items-center flex-wrap gap-2 mb-1">
-                    <h3 class="font-bold text-lg text-[#263445]">Total Soal: {{ $quiz->questions->count() }}</h3>
+                    <h3 class="font-bold text-lg text-slate-900">Total Soal: {{ $quiz->questions->count() }}</h3>
                     @if($quiz->detect_tab_switch)
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDF5EB] text-[#B8873E] border border-[#F7E1C8]">
-                        <svg class="w-3.5 h-3.5 text-[#B8873E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                        Deteksi Pindah Tab: Aktif
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                        Deteksi Pindah Tab: Aktif (Batas {{ $examPolicy['threshold'] ?? 3 }}x)
                     </span>
                     @else
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F8FC] text-[#718096] border border-[#E5EAF0]">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-50 text-slate-500 border border-slate-200">
                         Deteksi Pindah Tab: Nonaktif
                     </span>
                     @endif
 
                     @if($quiz->duration)
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#DFEAF9] text-[#438FCE] border border-[#C3DAF5]">
-                        <svg class="w-3.5 h-3.5 text-[#438FCE]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-100">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                         Durasi: {{ $quiz->formatted_duration }}
                     </span>
                     @endif
                 </div>
-                <p class="text-sm text-[#718096]">Total Poin Maksimal: {{ $quiz->questions->sum('points') }}</p>
+                <p class="text-sm text-slate-500">Total Poin Maksimal: {{ $quiz->questions->sum('points') }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" x-data @click="$dispatch('open-modal', 'preview-quiz-modal')" class="eduva-btn-secondary text-xs py-2 px-3.5">
+                    <i data-lucide="eye" class="w-4 h-4 text-primary"></i>
+                    <span>Preview Tampilan Siswa</span>
+                </button>
+                <a href="{{ url('/guru/ujian/'.$quiz->id.'/monitoring') }}" class="eduva-btn-primary text-xs py-2 px-3.5">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                    <span>Live Monitoring Ujian</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Pengaturan Percobaan dan Ujian Ulang -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            <form method="POST" action="{{ route('quizzes.attempt-settings', $quiz->id) }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3">
+                @csrf
+                <div>
+                    <h4 class="font-bold text-sm text-slate-900">Pengaturan Percobaan dan Ujian Ulang</h4>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Maksimal Percobaan</label>
+                        <input type="number" name="max_attempts" min="1" max="100" value="{{ old('max_attempts', $quiz->max_attempts) }}" class="eduva-input min-h-10 py-2 text-xs" placeholder="Kosong = tanpa batas">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kebijakan Nilai</label>
+                        <select name="grade_policy" class="eduva-input min-h-10 py-2 text-xs" required>
+                            <option value="highest" @selected($quiz->grade_policy === 'highest')>Nilai tertinggi</option>
+                            <option value="latest" @selected($quiz->grade_policy === 'latest')>Nilai terakhir</option>
+                            <option value="all" @selected($quiz->grade_policy === 'all')>Semua percobaan disimpan</option>
+                        </select>
+                    </div>
+                    <div>
+                        @include('kuis.partials.schedule-field', [
+                            'name' => 'start_time',
+                            'label' => 'Waktu Mulai Akses',
+                            'value' => old('start_time', $quiz->start_time?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i')),
+                        ])
+                    </div>
+                    <div>
+                        @include('kuis.partials.schedule-field', [
+                            'name' => 'deadline',
+                            'label' => 'Batas Waktu Akses',
+                            'value' => old('deadline', $quiz->deadline?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i')),
+                        ])
+                    </div>
+                    <div class="sm:col-span-2">
+                        <span class="mb-1 block text-[11px] font-semibold text-slate-700">Durasi Ujian</span>
+                        @include('kuis.partials.duration-inputs', ['duration' => $quiz->duration])
+                    </div>
+                    <label class="sm:col-span-2 flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                        <input type="checkbox" name="allow_retake" value="1" @checked($quiz->allow_retake) class="rounded text-primary border-slate-300">
+                        Izinkan siswa mengulang ujian
+                    </label>
+                </div>
+                <button type="submit" class="eduva-btn-primary justify-center text-xs py-2 px-4">Simpan Pengaturan Percobaan</button>
+            </form>
+
+            <form method="POST" action="{{ route('quizzes.reopen', $quiz->id) }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3">
+                @csrf
+                <div>
+                    <h4 class="font-bold text-sm text-slate-900">Mulai Ulang Ujian</h4>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Peserta</label>
+                        <select name="participant_scope" x-data="{ scope: 'all' }" x-model="scope" class="eduva-input min-h-10 py-2 text-xs" @change="$dispatch('participant-change', scope)">
+                            <option value="all">Seluruh siswa</option>
+                            <option value="selected">Siswa tertentu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Maksimal Percobaan</label>
+                        <input type="number" name="attempt_limit" min="1" max="100" value="{{ $quiz->max_attempts }}" class="eduva-input min-h-10 py-2 text-xs" placeholder="Kosong = tanpa batas">
+                    </div>
+                    <div class="sm:col-span-2" x-data="{ scope: 'all' }" @participant-change.window="scope = $event.detail" x-show="scope === 'selected'" x-cloak>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Siswa</label>
+                        <select name="student_ids[]" multiple class="eduva-input py-2 text-xs min-h-20">
+                            @foreach($quiz->course->students()->orderBy('name')->get() as $student)
+                                <option value="{{ $student->id }}">{{ $student->name }} ({{ $student->identity_number ?? $student->email }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        @include('kuis.partials.schedule-field', ['name' => 'start_time', 'label' => 'Waktu Mulai Akses', 'value' => old('start_time', ''), 'required' => true])
+                    </div>
+                    <div>
+                        @include('kuis.partials.schedule-field', ['name' => 'deadline', 'label' => 'Batas Waktu Akses', 'value' => old('deadline', ''), 'required' => true])
+                    </div>
+                    <div class="sm:col-span-2">
+                        <span class="mb-1 block text-[11px] font-semibold text-slate-700">Durasi Ujian</span>
+                        @include('kuis.partials.duration-inputs', ['duration' => $quiz->duration])
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kebijakan Nilai</label>
+                        <select name="grade_policy" class="eduva-input min-h-10 py-2 text-xs" required>
+                            <option value="highest">Nilai tertinggi</option>
+                            <option value="latest">Nilai terakhir</option>
+                            <option value="all">Semua percobaan disimpan</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                    <input type="checkbox" name="allow_retake" value="1" checked class="rounded text-primary border-slate-300">
+                    Aktifkan kesempatan mengulang
+                </label>
+                <button type="submit" class="eduva-btn-primary justify-center text-xs py-2 px-4">Mulai Ulang Ujian</button>
+            </form>
+        </div>
+
+        <!-- Pengaturan Exam Monitoring Per Ujian -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5" x-data="{
+            enabled: {{ $examPolicy['enabled'] ? 'true' : 'false' }},
+            threshold: {{ (int) ($examPolicy['threshold'] ?? 3) }},
+            action: '{{ $thresholdAction }}',
+            allowResume: {{ ($examPolicy['allow_resume_after_threshold'] ?? false) ? 'true' : 'false' }},
+            saving: false,
+            savedMsg: '',
+            errorMsg: '',
+            async savePolicy() {
+                this.saving = true;
+                this.savedMsg = '';
+                this.errorMsg = '';
+                try {
+                    const token = document.querySelector('meta[name=\'csrf-token\']')?.getAttribute('content') || '';
+                    const res = await fetch('{{ url('/guru/ujian/'.$quiz->id.'/monitoring/settings') }}', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            enabled: this.enabled,
+                            threshold: Number(this.threshold),
+                            auto_submit: this.action === 'auto_submit',
+                            allow_resume_after_threshold: this.allowResume,
+                            threshold_action: this.action,
+                            preset: 'custom'
+                        })
+                    });
+                    if (res.ok) {
+                        this.savedMsg = 'Pengaturan monitoring tersimpan.';
+                        setTimeout(() => this.savedMsg = '', 3000);
+                    } else {
+                        const data = await res.json();
+                        this.errorMsg = data.message || 'Pengaturan tidak dapat disimpan.';
+                    }
+                } catch (error) {
+                    this.errorMsg = error.message || 'Pengaturan tidak dapat disimpan.';
+                } finally {
+                    this.saving = false;
+                }
+            }
+        }">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900">Pengaturan Exam Monitoring (Deteksi Perpindahan Tab)</h4>
+                        <p class="text-xs text-slate-500">Konfigurasi pengawasan browser dan tindakan otomatis saat batas perpindahan tab tercapai.</p>
+                    </div>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" x-model="enabled" class="w-4 h-4 rounded text-primary border-slate-300 focus:ring-primary/20">
+                    <span class="text-xs font-semibold text-slate-700" x-text="enabled ? 'Deteksi Aktif' : 'Deteksi Nonaktif'"></span>
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end" x-show="enabled" x-cloak>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Maksimal Perpindahan Tab</label>
+                    <input type="number" x-model="threshold" min="1" max="20" class="eduva-input py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tindakan Saat Batas Tercapai</label>
+                    <select x-model="action" class="eduva-input py-2 text-xs">
+                        <option value="warning">Peringatan — siswa tetap melanjutkan</option>
+                        <option value="lock_exam">Kunci ujian — guru membuka akses</option>
+                        <option value="auto_submit">Kumpulkan ujian secara otomatis</option>
+                        <option value="close_exam">Tutup ujian — hentikan akses</option>
+                    </select>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                    <input type="checkbox" x-model="allowResume" :disabled="action !== 'close_exam'" class="w-4 h-4 rounded text-primary border-slate-300">
+                    Izinkan tombol Kembali ke Soal setelah ujian ditutup
+                </label>
+                <div class="flex items-center gap-3">
+                    <button type="button" @click="savePolicy()" :disabled="saving" class="eduva-btn-primary text-xs py-2 px-4">
+                        <span x-text="saving ? 'Menyimpan...' : 'Simpan Pengaturan'"></span>
+                    </button>
+                    <span x-show="savedMsg" x-text="savedMsg" class="text-xs font-semibold text-emerald-600"></span>
+                    <span x-show="errorMsg" x-text="errorMsg" class="text-xs font-semibold text-rose-600"></span>
+                </div>
+            </div>
+            <div class="mt-2 flex items-center gap-3" x-show="!enabled">
+                <button type="button" @click="savePolicy()" :disabled="saving" class="eduva-btn-secondary text-xs py-1.5 px-3">
+                    <span x-text="saving ? 'Menyimpan...' : 'Simpan Status Nonaktif'"></span>
+                </button>
+                <span x-show="savedMsg" x-text="savedMsg" class="text-xs font-semibold text-emerald-600"></span>
+                <span x-show="errorMsg" x-text="errorMsg" class="text-xs font-semibold text-rose-600"></span>
             </div>
         </div>
 
@@ -111,10 +322,11 @@
         <div class="space-y-4">
             @forelse($quiz->questions as $index => $question)
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <div class="flex justify-between items-start mb-4">
-                    <h4 class="font-bold text-lg text-gray-900">
-                        <span class="text-gray-400 mr-1">{{ $index + 1 }}.</span> {{ $question->question_text }}
-                    </h4>
+                <div class="flex justify-between items-start mb-4 gap-4">
+                    <div class="flex items-start gap-2 font-semibold text-base text-slate-900 flex-1">
+                        <span class="text-slate-400 font-bold shrink-0">{{ $index + 1 }}.</span>
+                        <div class="rich-content flex-1">{!! \App\Services\HtmlSanitizer::sanitize($question->question_text) !!}</div>
+                    </div>
                     <div class="flex items-center gap-2">
                         <span class="inline-block px-2.5 py-1 bg-gray-100 text-gray-700 rounded text-xs font-semibold">
                             {{ $question->points }} Poin
@@ -133,17 +345,17 @@
                 </div>
                 
                 @if($question->type === 'multiple_choice')
-                    <div class="space-y-2 mt-4 pl-6 border-l-2 border-gray-100">
+                    <div class="space-y-2 mt-4 pl-6 border-l-2 border-slate-100">
                         @foreach($question->options as $optIndex => $option)
-                        <div class="flex items-center p-2 rounded {{ $option->is_correct ? 'bg-emerald-50 border border-emerald-200' : 'bg-gray-50 border border-transparent' }}">
-                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mr-3 {{ $option->is_correct ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-700' }}">
+                        <div class="flex items-start p-2.5 rounded-xl {{ $option->is_correct ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-50 border border-transparent' }}">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mr-3 shrink-0 mt-0.5 {{ $option->is_correct ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700' }}">
                                 {{ chr(65 + $optIndex) }}
                             </span>
-                            <span class="{{ $option->is_correct ? 'text-emerald-900 font-medium' : 'text-gray-700' }}">
-                                {{ $option->option_text }}
-                            </span>
+                            <div class="rich-content rich-content-inline text-sm flex-1 {{ $option->is_correct ? 'text-emerald-900 font-medium' : 'text-slate-700' }}">
+                                {!! \App\Services\HtmlSanitizer::sanitize($option->option_text) !!}
+                            </div>
                             @if($option->is_correct)
-                                <svg class="w-5 h-5 ml-auto text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <i data-lucide="check" class="w-4 h-4 ml-auto text-emerald-600 shrink-0 mt-1"></i>
                             @endif
                         </div>
                         @endforeach
@@ -179,15 +391,15 @@
                             </span>
                         </div>
 
-                        <div class="space-y-4">
+                        <div class="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Pertanyaan / Soal</label>
-                                <textarea name="question_text" required rows="3" class="w-full text-sm rounded-lg border-gray-300 focus:border-primary focus:ring-primary leading-relaxed">{{ $question->question_text }}</textarea>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pertanyaan / Soal</label>
+                                <x-rich-editor name="question_text" :value="$question->question_text" :uploadUrl="$mediaUploadUrl" placeholder="Tulis pertanyaan atau sisipkan gambar..." />
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Bobot Poin Nilai</label>
-                                <input type="number" name="points" value="{{ $question->points }}" min="1" max="100" required class="w-full text-sm rounded-lg border-gray-300 focus:border-primary focus:ring-primary">
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Bobot Poin Nilai</label>
+                                <input type="number" name="points" value="{{ $question->points }}" min="1" max="100" required class="eduva-input">
                             </div>
 
                             @if($question->type === 'multiple_choice')
@@ -199,35 +411,37 @@
                                         if ($o->is_correct) { $correctIndex = $i; break; }
                                     }
                                 @endphp
-                                <div class="pt-3 border-t border-gray-100 space-y-2.5">
+                                <div class="pt-3 border-t border-slate-100 space-y-3">
                                     <div class="flex items-center justify-between mb-1">
-                                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider">Pilihan Jawaban & Kunci Benar</label>
-                                        <span class="text-[11px] text-gray-400">Pilih salah satu radio sebagai kunci</span>
+                                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Pilihan Jawaban &amp; Kunci Benar</label>
+                                        <span class="text-[11px] text-slate-400">Setiap pilihan mendukung teks &amp; gambar</span>
                                     </div>
 
                                     @foreach($letters as $lIdx => $letter)
                                     @php
                                         $optText = isset($opts[$lIdx]) ? $opts[$lIdx]->option_text : '';
                                     @endphp
-                                    <div class="flex gap-2 items-center">
-                                        <span class="w-7 font-bold text-xs text-gray-600 text-center">{{ $letter }}</span>
-                                        <input type="text" name="options[{{ $lIdx }}]" value="{{ $optText }}" placeholder="Teks pilihan {{ $letter }} {{ $lIdx >= 4 ? '(opsional)' : '' }}" {{ $lIdx < 2 ? 'required' : '' }} class="flex-1 text-sm rounded-lg border-gray-300 focus:border-primary">
-                                        <label class="flex items-center text-xs font-medium text-gray-700 cursor-pointer">
-                                            <input type="radio" name="correct_option" value="{{ $lIdx }}" {{ $correctIndex == $lIdx ? 'checked' : '' }} class="mr-1 text-primary focus:ring-primary">
-                                            Benar
-                                        </label>
+                                    <div class="space-y-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-bold text-slate-700">Pilihan {{ $letter }} {{ $lIdx >= 4 ? '(Opsional)' : '' }}</span>
+                                            <label class="flex items-center text-xs font-semibold text-emerald-700 cursor-pointer">
+                                                <input type="radio" name="correct_option" value="{{ $lIdx }}" {{ $correctIndex == $lIdx ? 'checked' : '' }} class="mr-1.5 text-primary focus:ring-primary">
+                                                Kunci Benar
+                                            </label>
+                                        </div>
+                                        <x-rich-editor :name="'options[' . $lIdx . ']'" :value="$optText" :uploadUrl="$mediaUploadUrl" :compact="true" :placeholder="'Isi pilihan ' . $letter . ' (teks / gambar)...'" />
                                     </div>
                                     @endforeach
                                 </div>
 
                                 <div>
-                                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Pembahasan Soal (Opsional)</label>
-                                    <textarea name="explanation" rows="2" class="w-full text-sm rounded-lg border-gray-300 focus:border-primary text-gray-700" placeholder="Tuliskan pembahasan atau rumus untuk siswa...">{{ $question->explanation }}</textarea>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pembahasan Soal (Opsional)</label>
+                                    <textarea name="explanation" rows="2" class="eduva-input text-sm" placeholder="Tuliskan pembahasan atau rumus untuk siswa...">{{ $question->explanation }}</textarea>
                                 </div>
                             @else
                                 <div>
-                                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Pedoman Jawaban / Rubrik Penilaian (Opsional)</label>
-                                    <textarea name="explanation" rows="3" class="w-full text-sm rounded-lg border-gray-300 focus:border-primary text-gray-700" placeholder="Poin penting atau kriteria yang harus dijawab siswa...">{{ $question->explanation }}</textarea>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pedoman Jawaban / Rubrik Penilaian (Opsional)</label>
+                                    <textarea name="explanation" rows="3" class="eduva-input text-sm" placeholder="Poin penting atau kriteria yang harus dijawab siswa...">{{ $question->explanation }}</textarea>
                                 </div>
                             @endif
                         </div>
@@ -252,52 +466,47 @@
                 @csrf
                 <input type="hidden" name="type" value="multiple_choice">
                 
-                <h2 class="text-lg font-bold text-gray-900 mb-4">Tambah Soal Pilihan Ganda</h2>
+                <h2 class="text-lg font-bold text-slate-900 mb-4">Tambah Soal Pilihan Ganda</h2>
 
-                <div class="space-y-4">
+                <div class="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pertanyaan</label>
-                        <textarea name="question_text" required rows="3" class="w-full rounded-lg border-gray-300 focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-20"></textarea>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pertanyaan (Teks &amp; Gambar)</label>
+                        <x-rich-editor name="question_text" :uploadUrl="$mediaUploadUrl" placeholder="Tulis pertanyaan atau tempel/unggah gambar..." />
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Poin / Bobot Nilai</label>
-                        <input type="number" name="points" value="10" min="1" required class="w-full rounded-lg border-gray-300 focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-20">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Poin / Bobot Nilai</label>
+                        <input type="number" name="points" value="10" min="1" required class="eduva-input">
                     </div>
-                    
-                    <div class="pt-4 border-t border-gray-100 space-y-3">
-                        <p class="text-sm font-medium text-gray-700 mb-2">Pilihan Jawaban</p>
-                        
-                        <div class="flex gap-2 items-center">
-                            <span class="w-8 font-bold text-gray-500 text-center">A</span>
-                            <input type="text" name="options[]" required class="flex-1 rounded-lg border-gray-300 focus:border-primary">
-                            <label class="flex items-center text-sm"><input type="radio" name="correct_option" value="0" required class="mr-1 text-primary"> Benar</label>
+
+                    <div class="pt-4 border-t border-slate-100 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Pilihan Jawaban (A–E)</p>
+                            <span class="text-[11px] text-slate-400">Setiap pilihan mendukung teks &amp; gambar</span>
                         </div>
-                        <div class="flex gap-2 items-center">
-                            <span class="w-8 font-bold text-gray-500 text-center">B</span>
-                            <input type="text" name="options[]" required class="flex-1 rounded-lg border-gray-300 focus:border-primary">
-                            <label class="flex items-center text-sm"><input type="radio" name="correct_option" value="1" required class="mr-1 text-primary"> Benar</label>
+
+                        @foreach(['A', 'B', 'C', 'D', 'E'] as $optIdx => $optLetter)
+                        <div class="space-y-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700">Pilihan {{ $optLetter }} {{ $optIdx === 4 ? '(Opsional)' : '' }}</span>
+                                <label class="flex items-center text-xs font-semibold text-emerald-700 cursor-pointer">
+                                    <input type="radio" name="correct_option" value="{{ $optIdx }}" {{ $optIdx === 0 ? 'required' : '' }} class="mr-1.5 text-primary">
+                                    Kunci Benar
+                                </label>
+                            </div>
+                            <x-rich-editor :name="'options[' . $optIdx . ']'" :uploadUrl="$mediaUploadUrl" :compact="true" :placeholder="'Isi pilihan ' . $optLetter . ' (teks / gambar)...'" />
                         </div>
-                        <div class="flex gap-2 items-center">
-                            <span class="w-8 font-bold text-gray-500 text-center">C</span>
-                            <input type="text" name="options[]" required class="flex-1 rounded-lg border-gray-300 focus:border-primary">
-                            <label class="flex items-center text-sm"><input type="radio" name="correct_option" value="2" required class="mr-1 text-primary"> Benar</label>
-                        </div>
-                        <div class="flex gap-2 items-center">
-                            <span class="w-8 font-bold text-gray-500 text-center">D</span>
-                            <input type="text" name="options[]" required class="flex-1 rounded-lg border-gray-300 focus:border-primary">
-                            <label class="flex items-center text-sm"><input type="radio" name="correct_option" value="3" required class="mr-1 text-primary"> Benar</label>
-                        </div>
+                        @endforeach
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pembahasan / Penjelasan Jawaban (Opsional)</label>
-                        <textarea name="explanation" rows="2" class="w-full rounded-lg border-gray-300 focus:border-primary text-sm" placeholder="Tuliskan pembahasan untuk membantu pemahaman siswa..."></textarea>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pembahasan / Penjelasan Jawaban (Opsional)</label>
+                        <textarea name="explanation" rows="2" class="eduva-input text-sm" placeholder="Tuliskan pembahasan untuk membantu pemahaman siswa..."></textarea>
                     </div>
                 </div>
 
-                <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" x-on:click="$dispatch('close')" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium">Batal</button>
-                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark font-medium">Simpan Soal</button>
+                <div class="mt-6 flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" x-on:click="$dispatch('close')" class="eduva-btn-secondary text-xs">Batal</button>
+                    <button type="submit" class="eduva-btn-primary text-xs">Simpan Soal</button>
                 </div>
             </form>
         </x-modal>
@@ -308,28 +517,75 @@
                 @csrf
                 <input type="hidden" name="type" value="essay">
                 
-                <h2 class="text-lg font-bold text-gray-900 mb-4">Tambah Soal Esai</h2>
+                <h2 class="text-lg font-bold text-slate-900 mb-4">Tambah Soal Esai</h2>
 
-                <div class="space-y-4">
+                <div class="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pertanyaan Esai</label>
-                        <textarea name="question_text" required rows="4" class="w-full rounded-lg border-gray-300 focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-20" placeholder="Ketikkan instruksi atau pertanyaan esai..."></textarea>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pertanyaan Esai (Teks &amp; Gambar)</label>
+                        <x-rich-editor name="question_text" :uploadUrl="$mediaUploadUrl" placeholder="Ketikkan instruksi atau pertanyaan esai..." />
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Poin / Bobot Nilai</label>
-                        <input type="number" name="points" value="20" min="1" required class="w-full rounded-lg border-gray-300 focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-20">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Poin / Bobot Nilai</label>
+                        <input type="number" name="points" value="20" min="1" required class="eduva-input">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pedoman Jawaban / Rubrik Penilaian (Opsional)</label>
-                        <textarea name="explanation" rows="2" class="w-full rounded-lg border-gray-300 focus:border-primary text-sm" placeholder="Poin penting atau kriteria yang harus dijawab siswa..."></textarea>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pedoman Jawaban / Rubrik Penilaian (Opsional)</label>
+                        <textarea name="explanation" rows="2" class="eduva-input text-sm" placeholder="Poin penting atau kriteria yang harus dijawab siswa..."></textarea>
                     </div>
                 </div>
 
-                <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" x-on:click="$dispatch('close')" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium">Batal</button>
-                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark font-medium">Simpan Soal</button>
+                <div class="mt-6 flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" x-on:click="$dispatch('close')" class="eduva-btn-secondary text-xs">Batal</button>
+                    <button type="submit" class="eduva-btn-primary text-xs">Simpan Soal</button>
                 </div>
             </form>
+        </x-modal>
+
+        <!-- Modal Preview Tampilan Siswa -->
+        <x-modal name="preview-quiz-modal" focusable>
+            <div class="p-6">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Preview Tampilan Siswa</h2>
+                        <p class="text-xs text-slate-500">Format soal dan gambar yang dilihat siswa saat mengerjakan ujian.</p>
+                    </div>
+                    <button type="button" x-on:click="$dispatch('close')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">&times;</button>
+                </div>
+
+                <div class="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
+                    @forelse($quiz->questions as $pIdx => $pQ)
+                    <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/40">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">Soal #{{ $pIdx + 1 }} ({{ $pQ->points }} Poin)</span>
+                            <span class="text-xs text-slate-400">{{ $pQ->type === 'multiple_choice' ? 'Pilihan Ganda' : 'Esai' }}</span>
+                        </div>
+                        <div class="rich-content text-sm text-slate-900 mb-4">
+                            {!! \App\Services\HtmlSanitizer::sanitize($pQ->question_text) !!}
+                        </div>
+                        @if($pQ->type === 'multiple_choice')
+                            <div class="space-y-2">
+                                @foreach($pQ->options as $pOptIdx => $pOpt)
+                                <div class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200">
+                                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">{{ chr(65 + $pOptIdx) }}</span>
+                                    <div class="rich-content rich-content-inline text-sm text-slate-800 flex-1">{!! \App\Services\HtmlSanitizer::sanitize($pOpt->option_text) !!}</div>
+                                </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="p-3 rounded-xl bg-white border border-dashed border-slate-300 text-xs text-slate-400">
+                                Area jawaban esai siswa (mendukung rich text dan lampiran gambar)
+                            </div>
+                        @endif
+                    </div>
+                    @empty
+                    <p class="text-sm text-slate-500 text-center py-8">Belum ada soal untuk dipratinjau.</p>
+                    @endforelse
+                </div>
+
+                <div class="mt-5 flex justify-end pt-3 border-t border-slate-100">
+                    <button type="button" x-on:click="$dispatch('close')" class="eduva-btn-secondary text-xs">Tutup Preview</button>
+                </div>
+            </div>
         </x-modal>
 
         <!-- Modal Import Soal Word (.docx) -->

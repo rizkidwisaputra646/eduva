@@ -65,6 +65,8 @@ class QuizStudentAnswersSubmissionTest extends TestCase
             'explanation' => 'MVC memisahkan Model, View, dan Controller.',
         ]);
 
+        $this->actingAs($this->student)->postJson(route('kuis.start', $this->quiz->id))->assertOk();
+
         // 2. Student Submits Quiz with answers
         $response = $this->actingAs($this->student)->post(route('kuis.submit', $this->quiz->id), [
             'answers' => [

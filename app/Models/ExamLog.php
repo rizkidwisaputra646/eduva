@@ -27,4 +27,9 @@ class ExamLog extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function examSession()
+    {
+        return $this->belongsTo(ExamSession::class);
+    }
 }

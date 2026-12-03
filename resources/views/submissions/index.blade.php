@@ -419,8 +419,8 @@
                                             <div>
                                                 <label class="block text-xs font-semibold text-gray-700 mb-1.5">Jawaban Uraian Siswa:</label>
                                                 @if(!empty($ans['text_answer']))
-                                                    <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-800 leading-relaxed whitespace-pre-line font-sans">
-                                                        {{ $ans['text_answer'] }}
+                                                    <div class="rich-content p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-800 leading-relaxed">
+                                                        {!! \App\Services\HtmlSanitizer::sanitize($ans['text_answer']) !!}
                                                     </div>
                                                 @else
                                                     <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-400 italic">

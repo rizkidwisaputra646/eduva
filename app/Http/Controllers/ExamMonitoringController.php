@@ -113,22 +113,79 @@ class ExamMonitoringController extends Controller
     {
         $s = $service->session($quiz);
 
-        return response()->json(['session_id' => $s->id, 'finished' => (bool) $s->submitted_at, 'reason' => $s->completion_reason, 'remaining_seconds' => $s->remaining_seconds, 'heartbeat_seconds' => config('exam.heartbeat_seconds'), 'finished' => (bool) $s->submitted_at, 'session_id' => $s->id, 'policy' => array_replace(ExamMonitoringService::policy($quiz), $s->policy_snapshot ?? []), 'files' => $s->draft_files ?? [], 'answers' => $s->draft_answers ?? [], 'count' => $s->violation_count]);
+        return response()->json(['session_id' => $s->id, 'finished' => (bool) $s->submitted_at, 'reason' => $s->completion_reason, 'remaining_seconds' => $s->remaining_seconds, 'heartbeat_seconds' => config('exam.heartbeat_seconds'), 'policy' => array_replace(ExamMonitoringService::policy($quiz), $s->policy_snapshot ?? []), 'files' => $s->draft_files ?? [], 'answers' => $s->draft_answers ?? [], 'count' => $s->violation_count, 'access_restriction' => $s->access_restriction]);
+    }
+
+    public function resume(Request $r, Quiz $quiz, ExamMonitoringService $service)
+    {
+        $session = $service->session($quiz);
+        abort_unless($session->access_restriction === 'closed', 409, 'Sesi ini tidak memiliki akses ujian ulang.');
+        abort_unless(($session->policy_snapshot['allow_resume_after_threshold'] ?? false), 403, 'Kebijakan ujian tidak mengizinkan siswa untuk melanjutkan.');
+
+        DB::transaction(function () use ($session, $service) {
+            $s = ExamSession::lockForUpdate()->findOrFail($session->id);
+            abort_unless($s->access_restriction === 'closed' && ! $s->submitted_at, 409);
+            $s->forceFill(['access_restriction' => null])->save();
+            $service->log($s, 'STUDENT_RESUME_AFTER_THRESHOLD', ['severity' => 'warning']);
+        });
+
+        return response()->json(['resumed' => true]);
+    }
+
+    public function releaseRestriction(Request $r, Quiz $quiz, ExamSession $session, ExamMonitoringService $service)
+    {
+        $this->authorizeQuiz($r, $quiz);
+        abort_unless($session->quiz_id === $quiz->id, 404);
+        $d = $r->validate(['note' => 'required|string|max:3000']);
+
+        DB::transaction(function () use ($r, $session, $service, $d) {
+            $s = ExamSession::lockForUpdate()->findOrFail($session->id);
+            abort_if($s->submitted_at || ! $s->access_restriction, 409);
+            $restriction = $s->access_restriction;
+            $s->forceFill(['access_restriction' => null])->save();
+            $service->log($s, 'TEACHER_RELEASE_RESTRICTION', [
+                'severity' => 'warning',
+                'event_metadata' => ['teacher_id' => $r->user()->id, 'restriction' => $restriction, 'note' => $d['note']],
+            ]);
+        });
+
+        return response()->json(['released' => true]);
     }
 
     public function settings(Request $r, Quiz $quiz)
     {
         $this->authorizeQuiz($r, $quiz);
-        $rules = ['enabled' => 'required|boolean', 'fullscreen' => 'required|boolean', 'interactions' => 'required|boolean', 'restrict_clipboard' => 'required|boolean', 'threshold' => 'required|integer|min:1|max:100', 'preset' => 'sometimes|in:standard,strict,custom', 'fullscreen_fallback' => 'sometimes|in:allow,block'];
-        foreach (['auto_submit', 'block_concurrent', 'tab_switch', 'window_focus', 'monitor_copy', 'monitor_paste', 'monitor_cut', 'monitor_contextmenu', 'monitor_shortcuts', 'restrict_copy', 'restrict_paste', 'restrict_cut', 'restrict_contextmenu', 'warnings', 'heartbeat', 'live_monitoring', 'require_seb'] as $key) {
+        $rules = [
+            'enabled' => 'required|boolean',
+            'fullscreen' => 'sometimes|boolean',
+            'interactions' => 'sometimes|boolean',
+            'restrict_clipboard' => 'sometimes|boolean',
+            'threshold' => 'required|integer|min:1|max:100',
+            'preset' => 'sometimes|in:standard,strict,custom',
+            'fullscreen_fallback' => 'sometimes|in:allow,block',
+            'threshold_action' => 'sometimes|in:warning,flag_review,lock_exam,auto_submit,close_exam',
+        ];
+        foreach (['auto_submit', 'allow_resume_after_threshold', 'block_concurrent', 'tab_switch', 'window_focus', 'monitor_copy', 'monitor_paste', 'monitor_cut', 'monitor_contextmenu', 'monitor_shortcuts', 'restrict_copy', 'restrict_paste', 'restrict_cut', 'restrict_contextmenu', 'warnings', 'heartbeat', 'live_monitoring', 'require_seb'] as $key) {
             $rules[$key] = 'sometimes|boolean';
         }
         $d = $r->validate($rules);
         if ($r->boolean('require_seb')) {
             abort_unless(count(config('exam.seb_config_keys')) > 0, 422, 'Administrator perlu mengatur SEB_CONFIG_KEYS terlebih dahulu.');
         }
+        if (isset($d['threshold_action'])) {
+            if ($d['threshold_action'] === 'flag_review') {
+                $d['threshold_action'] = 'warning';
+            }
+            $d['auto_submit'] = ($d['threshold_action'] === 'auto_submit');
+        } elseif (isset($d['auto_submit'])) {
+            $d['threshold_action'] = $d['auto_submit'] ? 'auto_submit' : 'warning';
+        }
         $d = array_replace(ExamMonitoringService::policy($quiz), $d);
         $quiz->forceFill(['monitoring_policy' => $d, 'detect_tab_switch' => $d['enabled']])->save();
+
+        if ($r->wantsJson()) {
+            return response()->json(['saved' => true, 'policy' => $d]);
+        }
 
         return back()->with('success', 'Kebijakan tersimpan untuk sesi baru.');
     }
@@ -165,18 +222,20 @@ class ExamMonitoringController extends Controller
     public function data(Request $r, Quiz $quiz)
     {
         $this->authorizeQuiz($r, $quiz);
-        $sessions = ExamSession::where('quiz_id', $quiz->id)->get()->keyBy('user_id');
+        $sessions = ExamSession::where('quiz_id', $quiz->id)->orderByDesc('id')->get()->unique('user_id')->keyBy('user_id');
         $students = $quiz->course->students()->with('activeClass')->get()->keyBy('id');
         foreach (User::with('activeClass')->whereIn('id', $sessions->keys()->diff($students->keys()))->get() as $u) {
             $students->put($u->id, $u);
         }
-        $totals = ExamLog::where('quiz_id', $quiz->id)->selectRaw("user_id, SUM(CASE WHEN counted = 1 AND event_type IN ('WINDOW_BLUR','PAGE_HIDDEN') THEN 1 ELSE 0 END) as focus_count, SUM(CASE WHEN event_type = 'FULLSCREEN_EXIT' THEN 1 ELSE 0 END) as fullscreen_count, SUM(CASE WHEN event_type = 'SHORTCUT_ATTEMPT' THEN 1 ELSE 0 END) as shortcut_count, SUM(CASE WHEN event_type IN ('COPY','PASTE','CUT') THEN 1 ELSE 0 END) as clipboard_count, SUM(CASE WHEN event_type = 'CONNECTION_INTERRUPTION' THEN 1 ELSE 0 END) as offline_count")->groupBy('user_id')->get()->keyBy('user_id');
+        $totals = ExamLog::where('quiz_id', $quiz->id)->whereNotNull('exam_session_id')
+            ->selectRaw("exam_session_id, SUM(CASE WHEN counted = 1 AND event_type IN ('WINDOW_BLUR','PAGE_HIDDEN') THEN 1 ELSE 0 END) as focus_count, SUM(CASE WHEN event_type = 'FULLSCREEN_EXIT' THEN 1 ELSE 0 END) as fullscreen_count, SUM(CASE WHEN event_type = 'SHORTCUT_ATTEMPT' THEN 1 ELSE 0 END) as shortcut_count, SUM(CASE WHEN event_type IN ('COPY','PASTE','CUT') THEN 1 ELSE 0 END) as clipboard_count, SUM(CASE WHEN event_type = 'CONNECTION_INTERRUPTION' THEN 1 ELSE 0 END) as offline_count")
+            ->groupBy('exam_session_id')->get()->keyBy('exam_session_id');
         $rows = $students->values()->map(function ($u) use ($sessions, $totals) {
             $s = $sessions->get($u->id);
             $age = $s?->last_heartbeat_at?->diffInSeconds(now());
-            $t = $totals->get($u->id);
+            $t = $s ? $totals->get($s->id) : null;
 
-            return ['id' => $u->id, 'session_id' => $s?->id, 'name' => $u->name, 'identity' => $u->identity_number, 'class' => $u->activeClass?->name ?? '-', 'status' => $s?->status ?? 'not_started', 'focus' => $s?->focus_status, 'count' => $s?->violation_count ?? 0, 'risk' => $s?->risk_level ?? 'normal', 'last_activity' => $s?->last_heartbeat_at?->toIso8601String(), 'started_at' => $s?->started_at?->toIso8601String(), 'remaining_seconds' => $s?->remaining_seconds, 'reason' => $s?->completion_reason, 'focus_count' => (int) $t?->focus_count, 'fullscreen_count' => (int) $t?->fullscreen_count, 'shortcut_count' => (int) $t?->shortcut_count, 'clipboard_count' => (int) $t?->clipboard_count, 'offline_count' => (int) $t?->offline_count, 'connection' => $s?->submitted_at ? 'finished' : ($age === null ? 'unknown' : ($age > config('exam.offline_seconds') ? 'offline' : ($age > config('exam.uncertain_seconds') ? 'uncertain' : 'online')))];
+            return ['id' => $u->id, 'session_id' => $s?->id, 'attempt_number' => $s?->attempt_number, 'name' => $u->name, 'identity' => $u->identity_number, 'class' => $u->activeClass?->name ?? '-', 'status' => $s?->access_restriction ?? ($s?->status ?? 'not_started'), 'access_restriction' => $s?->access_restriction, 'focus' => $s?->focus_status, 'count' => $s?->violation_count ?? 0, 'risk' => $s?->risk_level ?? 'normal', 'last_activity' => $s?->last_heartbeat_at?->toIso8601String(), 'started_at' => $s?->started_at?->toIso8601String(), 'remaining_seconds' => $s?->remaining_seconds, 'reason' => $s?->completion_reason, 'focus_count' => (int) $t?->focus_count, 'fullscreen_count' => (int) $t?->fullscreen_count, 'shortcut_count' => (int) $t?->shortcut_count, 'clipboard_count' => (int) $t?->clipboard_count, 'offline_count' => (int) $t?->offline_count, 'connection' => $s?->submitted_at ? 'finished' : ($age === null ? 'unknown' : ($age > config('exam.offline_seconds') ? 'offline' : ($age > config('exam.uncertain_seconds') ? 'uncertain' : 'online')))];
         });
         $deferred = $sessions->filter(fn ($s) => ! $s->submitted_at && ! ($s->policy_snapshot['live_monitoring'] ?? true))->pluck('id');
         $rows = $rows->map(function ($row) use ($sessions, $deferred) {
@@ -197,7 +256,7 @@ class ExamMonitoringController extends Controller
 
             return $row;
         });
-        $query = ExamLog::where('quiz_id', $quiz->id)->where(fn ($q) => $q->whereNull('exam_session_id')->orWhereNotIn('exam_session_id', $deferred))->with('user:id,name')->when($r->filled('student'), fn ($q) => $q->where('user_id', $r->integer('student')));
+        $query = ExamLog::where('quiz_id', $quiz->id)->where(fn ($q) => $q->whereNull('exam_session_id')->orWhereNotIn('exam_session_id', $deferred))->with(['user:id,name', 'examSession:id,attempt_number'])->when($r->filled('student'), fn ($q) => $q->where('user_id', $r->integer('student')));
         if ($r->filled('before')) {
             $query->where('id', '<', $r->integer('before'));
         }
@@ -214,15 +273,15 @@ class ExamMonitoringController extends Controller
     public function export(Request $r, Quiz $quiz)
     {
         $this->authorizeQuiz($r, $quiz);
-        $query = ExamLog::where('quiz_id', $quiz->id)->when($r->filled('student'), fn ($q) => $q->where('user_id', $r->integer('student')))->with('user')->orderBy('id');
+        $query = ExamLog::where('quiz_id', $quiz->id)->when($r->filled('student'), fn ($q) => $q->where('user_id', $r->integer('student')))->with(['user', 'examSession'])->orderBy('id');
         $logs = $query->get();
         $reviews = DB::table('exam_monitoring_reviews')->whereIn('exam_log_id', $logs->pluck('id'))->get()->groupBy('exam_log_id');
         $sessions = ExamSession::where('quiz_id', $quiz->id)->when($r->filled('student'), fn ($q) => $q->where('user_id', $r->integer('student')))->with('user')->get();
         if (in_array($r->query('format'), ['print', 'pdf'])) {
             return view('kuis.monitoring-report', compact('quiz', 'logs', 'reviews', 'sessions'));
         }
-        $headers = ['Ujian', 'Kelas', 'Siswa', 'Identitas', 'Waktu server', 'Jenis kejadian', 'Insiden ID', 'Dihitung', 'Severity', 'Durasi ms', 'Review', 'Catatan guru'];
-        $rows = $logs->map(fn ($l) => [$quiz->title, $quiz->course->title, $l->user->name, $l->user->identity_number, $l->created_at->toIso8601String(), $l->event_type, $l->incident_id, $l->counted ? 'Ya' : 'Tidak', $l->severity, $l->duration_ms, $l->review_status, collect($reviews->get($l->id, []))->map(fn ($v) => $v->status.': '.$v->note)->implode(' | ')])->all();
+        $headers = ['Ujian', 'Kelas', 'Siswa', 'Identitas', 'Percobaan', 'Attempt ID', 'Waktu server', 'Jenis kejadian', 'Insiden ID', 'Dihitung', 'Severity', 'Durasi ms', 'Review', 'Catatan guru'];
+        $rows = $logs->map(fn ($l) => [$quiz->title, $quiz->course->title, $l->user->name, $l->user->identity_number, $l->examSession?->attempt_number, $l->exam_session_id, $l->created_at->toIso8601String(), $l->event_type, $l->incident_id, $l->counted ? 'Ya' : 'Tidak', $l->severity, $l->duration_ms, $l->review_status, collect($reviews->get($l->id, []))->map(fn ($v) => $v->status.': '.$v->note)->implode(' | ')])->all();
         if ($r->query('format') === 'xlsx') {
             $tmp = tempnam(sys_get_temp_dir(), 'exam_');
             abort_unless(app(ExcelService::class)->createXlsx($headers, $rows, $tmp), 500);

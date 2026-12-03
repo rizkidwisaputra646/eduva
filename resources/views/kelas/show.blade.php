@@ -326,7 +326,16 @@
                         @foreach($activities as $item)
                             @php
                                 $isSubmitted = false;
+                                $attemptSettings = null;
+                                $usedAttemptCount = 0;
+                                $canRetakeQuiz = false;
                                 if (Auth::user()->role === 'siswa') {
+                                    if ($item->activity_type === 'quiz') {
+                                        $attemptSettings = $item->effectiveAttemptSettings(Auth::id());
+                                        $usedAttemptCount = $item->examSessions->count();
+                                        $canRetakeQuiz = (bool) $attemptSettings['allow_retake']
+                                            && ($attemptSettings['max_attempts'] === null || $usedAttemptCount < (int) $attemptSettings['max_attempts']);
+                                    }
                                     if ($item->activity_type === 'assignment' && $item->submissions->isNotEmpty()) {
                                         $isSubmitted = true;
                                     } elseif ($item->activity_type === 'quiz' && $item->submissions->isNotEmpty()) {
@@ -454,6 +463,12 @@
                                                     <span>•</span>
                                                     <span class="text-[#438FCE] font-medium">{{ $item->formatted_duration }}</span>
                                                 @endif
+                                                @if($item->activity_type === 'quiz' && Auth::user()->role === 'siswa')
+                                                    <span>•</span>
+                                                    <span class="text-[#438FCE] font-medium">
+                                                        Percobaan {{ $usedAttemptCount }} / {{ $attemptSettings['max_attempts'] ?? 'Tanpa Batas' }}
+                                                    </span>
+                                                @endif
 
                                                 @if($item->activity_type === 'attendance')
                                                     <span>•</span>
@@ -488,6 +503,10 @@
                                             @if($item->activity_type === 'quiz' && $item->submissions->isEmpty())
                                                 <a href="{{ url('kuis/'.$item->id.'/kerjakan') }}" class="text-xs px-2.5 py-1 bg-[#438FCE] text-white rounded-lg font-medium hover:bg-[#387EB8] transition-colors shadow-2xs">
                                                     Kerjakan
+                                                </a>
+                                            @elseif($item->activity_type === 'quiz' && $item->submissions->isNotEmpty() && $canRetakeQuiz)
+                                                <a href="{{ url('kuis/'.$item->id.'/kerjakan') }}" class="text-xs px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition-colors shadow-2xs">
+                                                    Mulai Ulang Ujian
                                                 </a>
                                             @elseif($item->activity_type === 'assignment' && $item->submissions->isEmpty())
                                                 <button x-data @click="$dispatch('open-modal', 'submit-assignment-{{ $item->id }}')" class="text-xs px-2.5 py-1 bg-[#895EB5] text-white rounded-lg font-medium hover:bg-[#784FA3] transition-colors shadow-2xs">
@@ -731,7 +750,11 @@
                                                 <a href="{{ url('assignments/'.$item->id.'/submissions') }}" class="px-3 py-1.5 bg-gray-100 text-gray-700 border border-gray-200 rounded-lg font-medium text-xs hover:bg-gray-200 transition-colors">Hasil Ujian</a>
                                             @else
                                                 @if($item->submissions->isNotEmpty())
-                                                    <span class="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">Ujian Telah Diselesaikan</span>
+                                                    @if($canRetakeQuiz)
+                                                        <a href="{{ url('kuis/'.$item->id.'/kerjakan') }}" class="px-3.5 py-1.5 bg-emerald-600 text-white rounded-lg font-medium text-xs hover:bg-emerald-700 transition-colors">Mulai Ulang Ujian</a>
+                                                    @else
+                                                        <span class="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">Ujian Telah Diselesaikan</span>
+                                                    @endif
                                                 @else
                                                     <a href="{{ url('kuis/'.$item->id.'/kerjakan') }}" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg font-medium text-xs hover:bg-blue-700 transition-colors">Kerjakan Kuis Sekarang</a>
                                                 @endif
@@ -1584,6 +1607,26 @@
                                     </span>
                                 </div>
                             </label>
+
+                            <div x-show="detectTabSwitch" x-cloak class="mt-3 pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Batas Maksimal Perpindahan Tab</label>
+                                    <input type="number" name="tab_switch_threshold" value="3" min="1" max="100" :disabled="activityType !== 'quiz' || !detectTabSwitch" class="eduva-input py-2 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tindakan Saat Batas Tercapai</label>
+                                    <select name="threshold_action" :disabled="activityType !== 'quiz' || !detectTabSwitch" class="eduva-input py-2 text-xs">
+                                        <option value="warning">Peringatan — siswa tetap melanjutkan</option>
+                                        <option value="lock_exam">Kunci ujian — guru membuka akses</option>
+                                        <option value="auto_submit">Kumpulkan ujian secara otomatis</option>
+                                        <option value="close_exam">Tutup ujian — hentikan akses</option>
+                                    </select>
+                                </div>
+                                <label class="sm:col-span-2 inline-flex items-center gap-2 text-[11px] font-medium text-slate-700">
+                                    <input type="checkbox" name="allow_resume_after_threshold" value="1" :disabled="activityType !== 'quiz' || !detectTabSwitch" class="rounded text-primary border-slate-300">
+                                    Izinkan siswa kembali ke soal jika tindakan Tutup Ujian dipilih
+                                </label>
+                            </div>
                         </div>
                     </div>
 

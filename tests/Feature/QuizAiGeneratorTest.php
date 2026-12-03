@@ -296,6 +296,7 @@ class QuizAiGeneratorTest extends TestCase
         $this->assertEquals('Memisahkan logika bisnis, data, dan tampilan secara rapi', $correctOption->option_text);
 
         // Siswa dapat mengerjakan ujian yang memakai soal hasil AI ini dan dinilai otomatis
+        $this->actingAs($this->student)->postJson(route('kuis.start', $this->quiz->id))->assertOk();
         $this->actingAs($this->student)->post(route('kuis.submit', $this->quiz->id), [
             'answers' => [
                 $q->id => $correctOption->id,

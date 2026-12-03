@@ -12,21 +12,33 @@ class ExamMonitoringService
 {
     public static function policy(Quiz $quiz): array
     {
-        return array_replace(['enabled' => (bool) $quiz->detect_tab_switch, 'fullscreen' => false, 'fullscreen_fallback' => 'allow', 'interactions' => true, 'restrict_clipboard' => false, 'threshold' => 3, 'auto_submit' => false, 'block_concurrent' => true, 'tab_switch' => true, 'window_focus' => true, 'monitor_copy' => true, 'monitor_paste' => true, 'monitor_cut' => true, 'monitor_contextmenu' => true, 'monitor_shortcuts' => true, 'restrict_copy' => false, 'restrict_paste' => false, 'restrict_cut' => false, 'restrict_contextmenu' => false, 'warnings' => true, 'heartbeat' => true, 'live_monitoring' => true, 'require_seb' => false, 'preset' => 'custom'], $quiz->monitoring_policy ?? []);
+        $stored = $quiz->monitoring_policy ?? [];
+        $policy = array_replace(['enabled' => (bool) $quiz->detect_tab_switch, 'fullscreen' => false, 'fullscreen_fallback' => 'allow', 'interactions' => true, 'restrict_clipboard' => false, 'threshold' => 3, 'threshold_action' => ! empty($stored['auto_submit']) ? 'auto_submit' : 'warning', 'allow_resume_after_threshold' => false, 'auto_submit' => false, 'block_concurrent' => true, 'tab_switch' => true, 'window_focus' => true, 'monitor_copy' => true, 'monitor_paste' => true, 'monitor_cut' => true, 'monitor_contextmenu' => true, 'monitor_shortcuts' => true, 'restrict_copy' => false, 'restrict_paste' => false, 'restrict_cut' => false, 'restrict_contextmenu' => false, 'warnings' => true, 'heartbeat' => true, 'live_monitoring' => true, 'require_seb' => false, 'preset' => 'custom'], $stored);
+        if ($policy['threshold_action'] === 'flag_review') {
+            $policy['threshold_action'] = 'warning';
+        }
+
+        return $policy;
     }
 
     public function eligible(Quiz $quiz): void
     {
         $u = auth()->user();
         abort_unless($u->role === 'siswa' && $quiz->type === 'quiz' && $quiz->course->students()->where('users.id', $u->id)->exists(), 403);
-        abort_if(! $quiz->is_visible || ($quiz->start_time && now()->lt($quiz->start_time)) || ($quiz->deadline && now()->gt($quiz->deadline)), 403, 'Ujian belum tersedia atau sudah ditutup.');
+        $settings = $quiz->effectiveAttemptSettings($u->id);
+        abort_if(! $quiz->is_visible || ($settings['start_time'] && now()->lt($settings['start_time'])) || ($settings['deadline'] && now()->gt($settings['deadline'])), 403, 'Ujian belum tersedia atau sudah ditutup.');
     }
 
     public function session(Quiz $quiz): ExamSession
     {
         $u = auth()->user();
         abort_unless($u->role === 'siswa' && $quiz->type === 'quiz' && $quiz->course->students()->where('users.id', $u->id)->exists(), 403);
-        $s = ExamSession::where('quiz_id', $quiz->id)->where('user_id', $u->id)->firstOrFail();
+        $s = ExamSession::where('quiz_id', $quiz->id)->where('user_id', $u->id)
+            ->where(function ($query) {
+                $query->where('status', 'in_progress')->orWhereNull('submitted_at');
+            })
+            ->latest('attempt_number')->latest('id')->first()
+            ?? ExamSession::where('quiz_id', $quiz->id)->where('user_id', $u->id)->latest('attempt_number')->latest('id')->firstOrFail();
         $snapshot = $s->policy_snapshot === null ? self::policy($quiz) : array_replace(self::policy(new Quiz(['detect_tab_switch' => $quiz->detect_tab_switch])), $s->policy_snapshot);
         if ($snapshot !== $s->policy_snapshot) {
             $s->forceFill(['policy_snapshot' => $snapshot])->save();
@@ -41,6 +53,7 @@ class ExamMonitoringService
     public function active(ExamSession $s): void
     {
         abort_if($s->submitted_at || $s->status !== 'in_progress' || ($s->expires_at && now()->gt($s->expires_at)), 409, 'Sesi ujian telah berakhir.');
+        abort_if($s->access_restriction, 423, 'Akses ujian dibatasi karena batas perpindahan tab telah tercapai.');
     }
 
     public function validateClient(ExamSession $s, ?string $instance): void
@@ -94,12 +107,12 @@ class ExamMonitoringService
 
         return DB::transaction(function () use ($session, $d) {
             $s = ExamSession::lockForUpdate()->findOrFail($session->id);
-            $p = $s->policy_snapshot ?? self::policy($s->quiz);
+            $p = array_replace(self::policy($s->quiz), $s->policy_snapshot ?? []);
             $duplicate = ExamLog::where('event_uuid', $d['event_uuid'])->first();
             if ($duplicate) {
                 abort_unless($duplicate->exam_session_id === $s->id, 409);
 
-                return ['count' => $s->violation_count, 'duplicate' => true, 'finished' => (bool) $s->submitted_at];
+                return ['count' => $s->violation_count, 'duplicate' => true, 'finished' => (bool) $s->submitted_at, 'access_restriction' => $s->access_restriction, 'action' => $s->access_restriction ? $p['threshold_action'] : null, 'allow_resume' => (bool) ($p['allow_resume_after_threshold'] ?? false)];
             }
             $this->active($s);
             $this->validateClient($s, $d['instance_id'] ?? null);
@@ -144,12 +157,24 @@ class ExamMonitoringService
             $s->risk_level = $critical ? 'critical' : ($s->violation_count ? 'warning' : 'normal');
             $s->save();
             $this->log($s, $type, ['event_uuid' => $d['event_uuid'], 'counted' => $counted, 'duration_ms' => $duration, 'incident_id' => $incident, 'severity' => $counted ? ($critical ? 'critical' : 'warning') : 'info', 'client_timestamp' => $d['client_timestamp'] ?? null]);
-            if ($counted && $critical && $p['auto_submit']) {
-                app(ExamSubmissionService::class)->finish($s, 'policy');
-                $this->log($s, 'POLICY_AUTO_SUBMIT', ['severity' => 'critical', 'event_metadata' => ['threshold' => $p['threshold'], 'trigger' => $d['event_uuid']]]);
+            $action = null;
+            if ($counted && $critical) {
+                $action = ($p['auto_submit'] ?? false) ? 'auto_submit' : ($p['threshold_action'] ?? 'warning');
+                if ($action === 'auto_submit') {
+                    app(ExamSubmissionService::class)->finish($s, 'policy');
+                    $this->log($s, 'POLICY_AUTO_SUBMIT', ['severity' => 'critical', 'event_metadata' => ['threshold' => $p['threshold'], 'trigger' => $d['event_uuid']]]);
+                } elseif ($action === 'lock_exam' || $action === 'close_exam') {
+                    $s->forceFill(['access_restriction' => $action === 'lock_exam' ? 'locked' : 'closed'])->save();
+                    $this->log($s, $action === 'lock_exam' ? 'THRESHOLD_LOCK' : 'THRESHOLD_CLOSE', [
+                        'severity' => 'critical',
+                        'event_metadata' => ['threshold' => $p['threshold'], 'trigger' => $d['event_uuid']],
+                    ]);
+                }
             }
 
-            return ['count' => $s->violation_count, 'critical' => $critical, 'duration_ms' => $duration, 'finished' => (bool) $s->fresh()->submitted_at];
+            $s->refresh();
+
+            return ['count' => $s->violation_count, 'critical' => $critical, 'duration_ms' => $duration, 'finished' => (bool) $s->submitted_at, 'action' => $action, 'access_restriction' => $s->access_restriction, 'allow_resume' => (bool) ($p['allow_resume_after_threshold'] ?? false)];
         });
     }
 

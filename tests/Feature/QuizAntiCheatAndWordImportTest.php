@@ -117,10 +117,16 @@ class QuizAntiCheatAndWordImportTest extends TestCase
         $this->assertDatabaseHas('exam_logs', [
             'quiz_id' => $quiz->id,
             'user_id' => $this->student->id,
-            'event_type' => 'tab_switch',
+            'event_type' => 'PAGE_HIDDEN',
         ]);
 
-        // Second tab switch
+        $this->actingAs($this->student)->postJson('/kuis/'.$quiz->id.'/monitoring/events', [
+            'event_uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'event_type' => 'FOCUS_RESTORED',
+            'instance_id' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertOk();
+
+        // A second departure after returning to the exam is a new incident.
         $response2 = $this->actingAs($this->student)->postJson(route('kuis.log-event', $quiz->id), [
             'event_type' => 'tab_switch',
             'details' => 'Meninggalkan jendela peramban ujian',
@@ -131,7 +137,7 @@ class QuizAntiCheatAndWordImportTest extends TestCase
             'total_violations' => 2,
         ]);
 
-        $this->assertEquals(2, ExamLog::where('quiz_id', $quiz->id)->where('user_id', $this->student->id)->count());
+        $this->assertEquals(2, ExamLog::where('quiz_id', $quiz->id)->where('user_id', $this->student->id)->whereIn('event_type', ['PAGE_HIDDEN', 'WINDOW_BLUR'])->count());
     }
 
     public function test_student_tab_switch_is_ignored_when_anti_cheat_is_disabled()

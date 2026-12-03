@@ -94,6 +94,109 @@ class ExamSecurityTest extends TestCase
         $this->assertSame(0, Submission::count());
     }
 
+    public function test_warning_action_leaves_attempt_open_and_returns_warning(): void
+    {
+        $policy = $this->session->policy_snapshot;
+        $policy['threshold'] = 1;
+        $policy['threshold_action'] = 'warning';
+        $this->session->forceFill(['policy_snapshot' => $policy])->save();
+
+        $this->event('PAGE_HIDDEN')
+            ->assertOk()
+            ->assertJsonPath('action', 'warning')
+            ->assertJsonPath('access_restriction', null);
+
+        $this->assertSame('in_progress', $this->session->fresh()->status);
+        $this->assertNull($this->session->fresh()->access_restriction);
+    }
+
+    public function test_lock_action_persists_restriction_until_teacher_releases_it(): void
+    {
+        $policy = $this->session->policy_snapshot;
+        $policy['threshold'] = 1;
+        $policy['threshold_action'] = 'lock_exam';
+        $this->session->forceFill(['policy_snapshot' => $policy])->save();
+
+        $this->event('PAGE_HIDDEN')
+            ->assertOk()
+            ->assertJsonPath('access_restriction', 'locked');
+        $this->postJson($this->base.'/autosave', ['answers' => []])->assertStatus(423);
+
+        $this->actingAs($this->teacher)->postJson('/guru/ujian/'.$this->quiz->id.'/monitoring/release/'.$this->session->id, [
+            'note' => 'Siswa sudah diverifikasi',
+        ])->assertOk();
+        $this->assertNull($this->session->fresh()->access_restriction);
+        $this->assertDatabaseHas('exam_logs', ['exam_session_id' => $this->session->id, 'event_type' => 'TEACHER_RELEASE_RESTRICTION']);
+    }
+
+    public function test_close_action_allows_only_explicitly_authorized_student_resume(): void
+    {
+        $policy = $this->session->policy_snapshot;
+        $policy['threshold'] = 1;
+        $policy['threshold_action'] = 'close_exam';
+        $policy['allow_resume_after_threshold'] = true;
+        $this->session->forceFill(['policy_snapshot' => $policy])->save();
+
+        $this->event('PAGE_HIDDEN')
+            ->assertOk()
+            ->assertJsonPath('access_restriction', 'closed')
+            ->assertJsonPath('allow_resume', true);
+        $this->postJson($this->base.'/monitoring/resume')->assertOk()->assertJsonPath('resumed', true);
+        $this->assertNull($this->session->fresh()->access_restriction);
+        $this->assertDatabaseHas('exam_logs', ['exam_session_id' => $this->session->id, 'event_type' => 'STUDENT_RESUME_AFTER_THRESHOLD']);
+    }
+
+    public function test_close_action_without_resume_permission_blocks_student_writes(): void
+    {
+        $policy = $this->session->policy_snapshot;
+        $policy['threshold'] = 1;
+        $policy['threshold_action'] = 'close_exam';
+        $policy['allow_resume_after_threshold'] = false;
+        $this->session->forceFill(['policy_snapshot' => $policy])->save();
+
+        $this->event('PAGE_HIDDEN')->assertJsonPath('access_restriction', 'closed');
+        $this->postJson($this->base.'/monitoring/resume')->assertForbidden();
+        $this->postJson($this->base.'/autosave', ['answers' => []])->assertStatus(423);
+    }
+
+    public function test_violation_counts_and_monitoring_summary_are_isolated_by_attempt(): void
+    {
+        $this->event('PAGE_HIDDEN')->assertJsonPath('count', 1);
+        app(ExamSubmissionService::class)->finish($this->session, 'submitted');
+
+        $nextAttempt = ExamSession::create([
+            'quiz_id' => $this->quiz->id,
+            'user_id' => $this->student->id,
+            'attempt_number' => 2,
+            'is_retake' => true,
+            'started_at' => now(),
+            'expires_at' => now()->addMinutes(30),
+            'status' => 'in_progress',
+            'policy_snapshot' => ExamMonitoringService::policy($this->quiz),
+        ]);
+        $this->assertSame(0, $nextAttempt->fresh()->violation_count);
+        $this->assertDatabaseHas('exam_logs', ['exam_session_id' => $this->session->id, 'counted' => 1]);
+
+        $this->actingAs($this->teacher)
+            ->getJson('/guru/ujian/'.$this->quiz->id.'/monitoring/data')
+            ->assertOk()
+            ->assertJsonPath('sessions.0.session_id', $nextAttempt->id)
+            ->assertJsonPath('sessions.0.attempt_number', 2)
+            ->assertJsonPath('sessions.0.count', 0)
+            ->assertJsonPath('sessions.0.focus_count', 0);
+
+        $this->actingAs($this->student)->postJson($this->base.'/monitoring/events', [
+            'event_uuid' => (string) Str::uuid(),
+            'event_type' => 'PAGE_HIDDEN',
+            'instance_id' => (string) Str::uuid(),
+        ])->assertOk()->assertJsonPath('count', 1);
+
+        $this->assertSame(1, $nextAttempt->fresh()->violation_count);
+        $this->assertSame(1, $this->session->fresh()->violation_count);
+        $this->assertSame(1, ExamLog::where('exam_session_id', $this->session->id)->where('counted', true)->count());
+        $this->assertSame(1, ExamLog::where('exam_session_id', $nextAttempt->id)->where('counted', true)->count());
+    }
+
     public function test_heartbeat_sequences_prevent_stale_answer_overwrite_and_network_loss_is_not_a_violation(): void
     {
         $this->postJson($this->base.'/heartbeat', ['focused' => true, 'sequence' => 2, 'answers' => ['1' => 'new']])->assertOk();

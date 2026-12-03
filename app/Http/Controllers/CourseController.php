@@ -187,7 +187,10 @@ class CourseController extends Controller
             'materials', 
             'quizzes.submissions' => function($q) use ($userId) {
                 $q->where('user_id', $userId);
-            }, 
+            },
+            'quizzes.examSessions' => function($q) use ($userId) {
+                $q->where('user_id', $userId);
+            },
             'attendances.logs' => function($q) use ($userId) {
                 $q->where('user_id', $userId);
             },
