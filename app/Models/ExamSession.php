@@ -10,6 +10,7 @@ class ExamSession extends Model
     use HasFactory;
 
     protected $fillable = [
+        'question_packet',
         'policy_snapshot',
         'quiz_id',
         'user_id',
@@ -22,7 +23,10 @@ class ExamSession extends Model
         'status',
     ];
 
+    protected $hidden = ['question_packet'];
+
     protected $casts = [
+        'question_packet' => 'array',
         'draft_files' => 'array',
         'auto_submitted_at' => 'datetime',
         'fullscreen_active' => 'boolean',

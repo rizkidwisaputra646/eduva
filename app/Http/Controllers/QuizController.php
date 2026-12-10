@@ -12,6 +12,7 @@ use App\Services\ExamLockdownService;
 use App\Services\ExamMonitoringService;
 use App\Services\ExamSubmissionService;
 use App\Services\HtmlSanitizer;
+use App\Services\QuestionPacket;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -391,10 +392,12 @@ class QuizController extends Controller
             ->latest('attempt_number')->latest('id')->first();
         $usedAttempts = ExamSession::where('quiz_id', $quiz->id)->where('user_id', $userId)->count();
         $submissionHistory = Submission::where('quiz_id', $quiz->id)->where('user_id', $userId)->orderByDesc('attempt_number')->get();
-        $canStartRetake = (bool) $settings['allow_retake']
+        $canStartRetake = ($usedAttempts === 0 || $settings['allow_retake'])
             && ($settings['max_attempts'] === null || $usedAttempts < (int) $settings['max_attempts']);
 
-        $quiz->load('questions.options');
+        $quiz->setRelation('questions', $examSession
+            ? QuestionPacket::forSession($examSession)
+            : QuestionPacket::draw($quiz, $userId, $usedAttempts + 1));
 
         $isStarted = false;
         $remainingSeconds = -1; // -1 berarti unlimited
@@ -416,6 +419,30 @@ class QuizController extends Controller
         return view('kuis.kerjakan', compact('quiz', 'examSession', 'isStarted', 'remainingSeconds', 'isTimedOut', 'settings', 'usedAttempts', 'submissionHistory', 'canStartRetake'));
     }
 
+    public function questionPage(Request $request, Quiz $quiz, int $index, ExamMonitoringService $service)
+    {
+        $service->eligible($quiz);
+        $session = $service->session($quiz);
+        $service->active($session);
+        $service->validateClient($session, $request->header('X-Exam-Instance'));
+        $questions = QuestionPacket::forSession($session);
+        abort_unless($q = $questions->get($index), 404);
+        if ($session->policy_snapshot['forward_only'] ?? false) {
+            DB::transaction(function () use ($session, $index, $service) {
+                $locked = ExamSession::lockForUpdate()->findOrFail($session->id);
+                $service->active($locked);
+                $cursor = (int) $locked->question_cursor;
+                abort_unless($index === $cursor || $index === $cursor + 1, 409);
+                $locked->forceFill(['question_cursor' => $index])->save();
+            });
+        }
+        return response()->json(['html' => view('kuis.partials.attempt-question', [
+            'index' => $index, 'q' => $q, 'total' => $questions->count(),
+            'draftAnswers' => $session->draft_answers ?? [],
+            'essayUploadUrl' => route('kuis.essay-media.upload', $quiz),
+        ])->render()])->header('Cache-Control', 'private, no-store');
+    }
+
     public function startSession(Quiz $quiz)
     {
         app(ExamMonitoringService::class)->eligible($quiz);
@@ -425,6 +452,8 @@ class QuizController extends Controller
         $settings = $quiz->effectiveAttemptSettings($userId);
 
         $examSession = DB::transaction(function () use ($quiz, $userId, $settings) {
+            // Serialize starts even when no attempt row exists yet.
+            \App\Models\User::whereKey($userId)->lockForUpdate()->firstOrFail();
             $active = ExamSession::where('quiz_id', $quiz->id)
                 ->where('user_id', $userId)
                 ->where('status', 'in_progress')
@@ -449,13 +478,17 @@ class QuizController extends Controller
             $expiresAt = $duration && $duration > 0 ? $now->copy()->addMinutes($duration) : null;
             $attemptNumber = $used + 1;
 
+            $packet = QuestionPacket::draw($quiz, $userId, $attemptNumber);
+            abort_if($quiz->packet_size && $packet->count() < $quiz->packet_size, 422,
+                'Jumlah soal kuis belum mencukupi ukuran paket. Hubungi guru.');
             return ExamSession::create([
                 'quiz_id' => $quiz->id,
                 'user_id' => $userId,
                 'attempt_number' => $attemptNumber,
+                'question_packet' => $packet->toArray(),
                 'is_retake' => $attemptNumber > 1,
                 'started_at' => $now,
-                'policy_snapshot' => ExamMonitoringService::policy($quiz),
+                'policy_snapshot' => array_merge(ExamMonitoringService::policy($quiz), ['forward_only' => (bool) $quiz->forward_only]),
                 'expires_at' => $expiresAt,
                 'status' => 'in_progress',
             ]);
@@ -464,6 +497,7 @@ class QuizController extends Controller
         return response()->json([
             'status' => 'success',
             'session_id' => $examSession->id,
+            'question_ids' => QuestionPacket::forSession($examSession)->pluck('id')->values(),
             'started_at' => $examSession->started_at->toIso8601String(),
             'expires_at' => $examSession->expires_at?->toIso8601String(),
             'remaining_seconds' => $examSession->remaining_seconds,
@@ -528,8 +562,10 @@ class QuizController extends Controller
             'flagged.*' => 'integer',
         ]);
 
+        app(ExamMonitoringService::class)->validateClient($session, $request->input('instance_id'));
+        app(ExamLockdownService::class)->verify($request, $session->policy_snapshot ?? []);
         $draft = is_array($session->draft_answers) ? $session->draft_answers : [];
-        $questionTypes = $quiz->questions()->pluck('type', 'id');
+        $questionTypes = QuestionPacket::forSession($session)->pluck('type', 'id');
 
         foreach ($validated['answers'] ?? [] as $qId => $val) {
             if (! $questionTypes->has((int) $qId)) {
@@ -588,14 +624,14 @@ class QuizController extends Controller
         $files = $s->draft_files ?? [];
         if (! $expired) {
             foreach ($request->file('files', []) as $id => $file) {
-                abort_unless($quiz->questions()->whereKey($id)->where('type', 'essay')->exists(), 422);
+                abort_unless(QuestionPacket::forSession($s)->where('type', 'essay')->contains('id', $id), 422);
                 $files[$id] = $file->store('submissions', 'public');
             }
         }
 
-        $submittedAnswers = $expired ? null : $request->input('answers', $s->draft_answers ?? []);
+        $submittedAnswers = $expired ? null : array_replace($s->draft_answers ?? [], $request->input('answers', []));
         if (is_array($submittedAnswers)) {
-            $questionTypes = $quiz->questions()->pluck('type', 'id');
+            $questionTypes = QuestionPacket::forSession($s)->pluck('type', 'id');
             foreach ($submittedAnswers as $qId => $val) {
                 if ($questionTypes->get((int) $qId) === 'essay') {
                     $submittedAnswers[$qId] = HtmlSanitizer::sanitize($val);

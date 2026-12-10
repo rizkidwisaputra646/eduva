@@ -211,7 +211,16 @@ class ExamMonitoringService
                 $this->log($s, 'CONNECTION_INTERRUPTION', ['duration_ms' => (int) $s->last_heartbeat_at->diffInMilliseconds(now())]);
                 $this->log($s, 'CONNECTION_RESTORED');
             }
-            $s->forceFill(['last_heartbeat_at' => now(), 'focus_status' => $d['focused'] ? 'focused' : 'unfocused', 'draft_answers' => $d['answers'] ?? $s->draft_answers, 'client_sequence' => $d['sequence'] ?? $s->client_sequence])->save();
+            $draft = $s->draft_answers ?? [];
+            if (isset($d['answers'])) {
+                $types = QuestionPacket::forSession($s)->pluck('type', 'id');
+                foreach ($d['answers'] as $id => $answer) {
+                    if ($s->question_packet === null || $types->has($id)) {
+                        $draft[$id] = $types->get($id, 'essay') === 'essay' ? HtmlSanitizer::sanitize($answer) : $answer;
+                    }
+                }
+            }
+$s->forceFill(['last_heartbeat_at' => now(), 'focus_status' => $d['focused'] ? 'focused' : 'unfocused', 'draft_answers' => $draft, 'client_sequence' => $d['sequence'] ?? $s->client_sequence])->save();
             DB::table('exam_client_instances')->where('exam_session_id', $s->id)->where('instance_id', $d['instance_id'] ?? '')->update(['last_seen_at' => now(), 'last_sequence' => $d['sequence'] ?? 0]);
 
             return ['remaining_seconds' => $s->remaining_seconds, 'count' => $s->violation_count, 'finished' => false, 'policy' => $s->policy_snapshot, 'teacher_warning' => DB::table('exam_monitoring_reviews')->join('exam_logs', 'exam_logs.id', '=', 'exam_monitoring_reviews.exam_log_id')->where('exam_logs.exam_session_id', $s->id)->where('exam_monitoring_reviews.status', 'warning')->orderByDesc('exam_monitoring_reviews.id')->value('note')];

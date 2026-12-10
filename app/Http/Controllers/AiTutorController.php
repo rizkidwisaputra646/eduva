@@ -6,6 +6,7 @@ use App\Models\AiConversation;
 use App\Models\AiEvaluation;
 use App\Models\AiMessage;
 use App\Models\Course;
+use App\Models\ExamSession;
 use App\Models\Material;
 use App\Models\User;
 use App\Services\GeminiService;
@@ -20,6 +21,17 @@ class AiTutorController extends Controller
 {
     protected GeminiService $geminiService;
 
+    private function hasActiveExam(Request $request): bool
+    {
+        return $request->user()?->role === 'siswa' && ExamSession::query()
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'in_progress')
+            ->whereNull('submitted_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->whereHas('quiz', fn ($query) => $query->where('type', 'quiz'))
+            ->exists();
+    }
+
     public function __construct(GeminiService $geminiService)
     {
         $this->geminiService = $geminiService;
@@ -30,6 +42,9 @@ class AiTutorController extends Controller
      */
     public function index(Request $request)
     {
+        if ($this->hasActiveExam($request)) {
+            return redirect()->route('dashboard')->with('error', 'AI Tutor tidak tersedia selama ujian berlangsung.');
+        }
         /** @var User $user */
         $user = Auth::user();
 
@@ -262,6 +277,9 @@ class AiTutorController extends Controller
      */
     public function sendMessage(Request $request): JsonResponse
     {
+        if ($this->hasActiveExam($request)) {
+            return response()->json(['error' => 'AI Tutor tidak tersedia selama ujian berlangsung.'], 403);
+        }
         /** @var User $user */
         $user = Auth::user();
 

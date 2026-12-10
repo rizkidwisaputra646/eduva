@@ -38,7 +38,7 @@ class ExamSubmissionService
             $max = 0;
             $essay = false;
             $graded = [];
-            foreach ($s->quiz->questions()->with('options')->get() as $q) {
+            foreach (QuestionPacket::forSession($s) as $q) {
                 $max += (float) $q->points;
                 if ($q->type === 'multiple_choice') {
                     $option = $q->options->firstWhere('id', (int) ($raw[$q->id] ?? 0));

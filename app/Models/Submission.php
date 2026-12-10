@@ -22,6 +22,11 @@ class Submission extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function examSession()
+    {
+        return $this->belongsTo(ExamSession::class);
+    }
+
     public function quiz()
     {
         return $this->belongsTo(Quiz::class);

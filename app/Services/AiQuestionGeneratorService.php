@@ -96,7 +96,7 @@ class AiQuestionGeneratorService
             default => 'Sedang (fokus pemahaman konsep, penerapan, dan hubungan antar konsep dalam teks).',
         };
 
-        $instruction = "Kamu adalah pakar evaluasi pendidikan profesional untuk LMS EDUVA.\n";
+        $instruction = "Kamu adalah pakar evaluasi pendidikan profesional untuk LMS EDUVA. Variasikan konteks, data dan skenario dalam batas kompetensi, kesulitan dan fakta sumber. Untuk esai penerapan, minta siswa menjelaskan alasan jawabannya.\n";
         $instruction .= "Tugasmu adalah menyusun soal ujian berkualitas tinggi dalam Bahasa Indonesia yang baku, jelas, dan pedagogis.\n\n";
         $instruction .= "ATURAN KETAT:\n";
         $instruction .= "1. Seluruh pertanyaan, opsi jawaban, kunci jawaban, dan pembahasan WAJIB bersumber langsung dari teks dokumen materi pembelajaran yang diberikan.\n";

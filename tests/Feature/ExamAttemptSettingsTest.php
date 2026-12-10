@@ -49,6 +49,109 @@ class ExamAttemptSettingsTest extends TestCase
         $this->assertDatabaseCount('exam_sessions', 1);
     }
 
+    public function test_ai_tutor_is_blocked_only_while_student_has_active_unexpired_quiz(): void
+    {
+        $session = ExamSession::create([
+            'quiz_id' => $this->quiz->id,
+            'user_id' => $this->student->id,
+            'attempt_number' => 1,
+            'started_at' => now(),
+            'expires_at' => now()->addHour(),
+            'status' => 'in_progress',
+        ]);
+
+        $this->actingAs($this->student)->get(route('ai-tutor.index'))->assertRedirect(route('dashboard'));
+        $this->actingAs($this->student)->postJson(route('ai-tutor.chat'), [])->assertForbidden();
+
+        $session->update(['expires_at' => now()->subSecond()]);
+        $this->actingAs($this->student)->get(route('ai-tutor.index'))->assertOk();
+        $this->actingAs($this->student)->postJson(route('ai-tutor.chat'), [])->assertUnprocessable();
+    }
+
+    public function test_shared_bank_packet_preserves_questions_images_navigation_and_grading(): void
+    {
+        $disk = \Illuminate\Support\Facades\Storage::fake('local');
+        $disk->put("quiz-media/{$this->quiz->id}/example.png", 'image');
+        $ids = [];
+        foreach (range(1, 4) as $i) {
+            $q = $this->quiz->questions()->create(['type' => 'multiple_choice', 'points' => 10,
+                'question_text' => "<p>Pertanyaan unik $i</p><img src=\"/quiz-media/{$this->quiz->id}/example.png\">"]);
+            $q->options()->create(['option_text' => 'Jawaban', 'is_correct' => true]);
+            $ids[] = $q->id;
+        }
+        $this->actingAs($this->student)->get(route('bank.index', $this->quiz))->assertForbidden();
+        $this->actingAs($this->teacher)->post(route('bank.save', $this->quiz),
+            ['ids' => $ids, 'topic' => 'Aljabar', 'difficulty' => 'sedang'])->assertSessionHasNoErrors();
+        $target = $this->quiz->replicate();
+        $target->save();
+        $this->get(route('bank.index', $target))->assertOk()->assertSee('Aljabar');
+        $this->post(route('bank.import', $target), ['ids' => \App\Models\BankQuestion::pluck('id')->all()])->assertSessionHasNoErrors();
+        $this->post(route('bank.import', $target), ['ids' => \App\Models\BankQuestion::pluck('id')->all()])->assertSessionHasNoErrors();
+        $this->assertSame(4, $target->questions()->count());
+        $disk->assertExists("rich-content-media/{$target->course_id}/bank-{$this->quiz->id}-example.png");
+        $this->post(route('bank.configure', $target), ['packet_size' => 2, 'forward_only' => 1])->assertSessionHasNoErrors();
+        $student = $this->actingAs($this->student);
+        $student->get(route('kuis.kerjakan', $target))->assertDontSee('Pertanyaan unik');
+        $start = $student->postJson(route('kuis.start', $target))->assertOk();
+        $session = ExamSession::findOrFail($start->json('session_id'));
+        $this->assertCount(2, $session->question_packet);
+        [$first, $second] = $session->question_packet;
+        $target->questions()->delete();
+        $student->get(route('kuis.kerjakan', $target))->assertOk()->assertSee(strip_tags($first['question_text']))->assertDontSee(strip_tags($second['question_text']));
+        $student->getJson(route('kuis.question', [$target, 1]))->assertOk();
+        $student->getJson(route('kuis.question', [$target, 0]))->assertStatus(409);
+        $student->getJson(route('kuis.question', [$target, 2]))->assertNotFound();
+        $student->post(route('kuis.submit', $target), ['answers' => [
+            $first['id'] => $first['options'][0]['id'], $second['id'] => $second['options'][0]['id'],
+        ]])->assertRedirect();
+        $submission = $target->submissions()->sole();
+        $this->assertEquals(100, $submission->score);
+        $this->assertCount(2, $submission->answers);
+    }
+
+    public function test_teacher_can_compare_two_submitted_essays_with_verified_quotes(): void
+    {
+        $other = User::factory()->create(['role' => 'siswa']);
+        $common = 'Simpan data dalam tabel';
+        $submissions = collect([$this->student, $other])->map(fn ($student) =>
+            $this->quiz->submissions()->create(['user_id' => $student->id, 'answers' => [
+                18 => ['type' => 'essay', 'text_answer' => $common.' untuk laporan.'],
+            ]])
+        );
+        $comparison = ['question' => 18, 'a' => $submissions[0]->id, 'b' => $submissions[1]->id];
+        $this->actingAs($this->student)->post(route('essays.compare', $this->quiz), $comparison)->assertForbidden();
+        $this->mock(\App\Services\GeminiService::class)
+            ->shouldReceive('generateJson')->once()->andReturn(['success' => true, 'content' => json_encode([
+                'alasan' => 'Keduanya menggunakan contoh penyimpanan yang sama.', 'kutipan_a' => $common, 'kutipan_b' => $common,
+            ])]);
+        $this->actingAs($this->teacher)->get(route('essays.review', $this->quiz))->assertOk()->assertSee($other->name);
+        $this->post(route('essays.compare', $this->quiz), $comparison)->assertOk()->assertSee('Keduanya menggunakan contoh');
+    }
+
+    public function test_question_and_option_order_stays_stable_during_attempt(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $question = Question::create([
+                'quiz_id' => $this->quiz->id,
+                'question_text' => 'Pertanyaan '.$i,
+                'type' => 'multiple_choice',
+                'points' => 1,
+            ]);
+            for ($j = 0; $j < 4; $j++) {
+                Option::create(['question_id' => $question->id, 'option_text' => 'Opsi '.$i.'-'.$j, 'is_correct' => $j === 0]);
+            }
+        }
+
+        $before = $this->actingAs($this->student)->get(route('kuis.kerjakan', $this->quiz))->assertOk()->viewData('quiz');
+        $order = $before->questions->pluck('id')->all();
+        $options = $before->questions->mapWithKeys(fn ($question) => [$question->id => $question->options->pluck('id')->all()])->all();
+        $this->actingAs($this->student)->postJson(route('kuis.start', $this->quiz))->assertOk();
+        $after = $this->actingAs($this->student)->get(route('kuis.kerjakan', $this->quiz))->assertOk()->viewData('quiz');
+
+        $this->assertSame($order, $after->questions->pluck('id')->all());
+        $this->assertSame($options, $after->questions->mapWithKeys(fn ($question) => [$question->id => $question->options->pluck('id')->all()])->all());
+    }
+
     public function test_attempt_limit_is_enforced_and_previous_submission_is_preserved(): void
     {
         $question = Question::create([

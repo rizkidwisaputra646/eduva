@@ -16,6 +16,10 @@
     </x-slot>
 
     <div class="space-y-6">
+        @if($quiz->type === 'quiz')
+            <a class="eduva-btn-secondary" href="{{ route('bank.index', $quiz) }}">Bank soal dan paket ujian</a>
+            <a class="eduva-btn-secondary" href="{{ route('essays.review', $quiz) }}">Tinjau kemiripan esai</a>
+        @endif
         @if(session('success'))
             <div class="bg-[#E0F0E6] text-[#32865B] p-4 rounded-xl border border-[#C4E4CF] text-sm font-medium">
                 {{ session('success') }}

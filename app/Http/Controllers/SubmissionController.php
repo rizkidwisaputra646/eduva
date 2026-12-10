@@ -34,7 +34,7 @@ class SubmissionController extends Controller
         abort_unless(auth()->user()->role === 'admin' || (auth()->user()->role === 'guru' && (int) $quiz->course->teacher_id === auth()->id()), 403);
         // For teacher to view submissions
         $quiz->load(['course', 'questions.options']);
-        $submissions = Submission::where('quiz_id', $quiz->id)->with('user')->get();
+        $submissions = Submission::where('quiz_id', $quiz->id)->with(['user', 'examSession'])->get();
 
         // Load exam logs grouped by user_id for anti-cheat violation tracking
         $examLogs = ExamLog::where('quiz_id', $quiz->id)

@@ -297,7 +297,9 @@
                             <div class="p-5 sm:p-6 overflow-y-auto space-y-6">
                                 @php
                                     $studentAnswers = $sub->answers ?? [];
-                                    $quizQuestions = $quiz->questions ?? collect();
+                                    $quizQuestions = $sub->examSession?->question_packet !== null
+                                        ? \App\Services\QuestionPacket::forSession($sub->examSession)
+                                        : $quiz->questions;
                                     $mcqQuestions = $quizQuestions->where('type', 'multiple_choice');
                                     $essayQuestions = $quizQuestions->where('type', 'essay');
                                     

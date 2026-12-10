@@ -75,6 +75,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/assignments/{quiz}/submissions', [\App\Http\Controllers\SubmissionController::class, 'index'])->name('assignments.submissions');
     Route::put('/submissions/{submission}/grade', [\App\Http\Controllers\SubmissionController::class, 'grade'])->name('submissions.grade');
 
+    Route::controller(\App\Http\Controllers\QuestionBankController::class)->prefix('quizzes/{quiz}/bank')->name('bank.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/save', 'save')->name('save');
+        Route::post('/import', 'import')->name('import');
+        Route::post('/configure', 'configure')->name('configure');
+    });
+
+    Route::get('/quizzes/{quiz}/essay-review', \App\Http\Controllers\EssayReviewController::class)->name('essays.review');
+    Route::post('/quizzes/{quiz}/essay-review', \App\Http\Controllers\EssayReviewController::class)->middleware('throttle:10,1')->name('essays.compare');
+
     // Kelola Kuis & Soal
     Route::get('/quizzes/{quiz}', [\App\Http\Controllers\QuizController::class, 'show'])->name('quizzes.show');
     Route::post('/quizzes/{quiz}/questions', [\App\Http\Controllers\QuizController::class, 'storeQuestion'])->name('questions.store');
@@ -207,6 +217,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/kuis/{quiz}/essay-media', [\App\Http\Controllers\QuizMediaController::class, 'uploadForStudent'])->middleware('throttle:60,1')->name('kuis.essay-media.upload');
     Route::post('/kuis/{quiz}/log-event', [\App\Http\Controllers\QuizController::class, 'logEvent'])->name('kuis.log-event');
     Route::post('/kuis/{quiz}/submit', [\App\Http\Controllers\QuizController::class, 'submit'])->name('kuis.submit');
+    Route::get('/kuis/{quiz}/soal/{index}', [\App\Http\Controllers\QuizController::class, 'questionPage'])->whereNumber('index')->name('kuis.question');
     // AI Tutor
     Route::get('/ai-tutor', [\App\Http\Controllers\AiTutorController::class, 'index'])->name('ai-tutor.index');
     Route::get('/ai-tutor/courses/{courseId}/meetings', [\App\Http\Controllers\AiTutorController::class, 'getCourseMeetings'])->name('ai-tutor.courses.meetings');

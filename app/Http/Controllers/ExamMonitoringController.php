@@ -29,7 +29,7 @@ class ExamMonitoringController extends Controller
         $s = $service->session($quiz);
         $service->active($s);
         $service->validateClient($s, $d['instance_id']);
-        abort_unless($quiz->questions()->whereKey($d['question_id'])->where('type', 'essay')->exists(), 422);
+        abort_unless(\App\Services\QuestionPacket::forSession($s)->where('type', 'essay')->contains('id', $d['question_id']), 422);
         $path = $r->file('file')->store('submissions', 'public');
         DB::transaction(function () use ($s, $d, $path, $service) {
             $locked = ExamSession::lockForUpdate()->findOrFail($s->id);
