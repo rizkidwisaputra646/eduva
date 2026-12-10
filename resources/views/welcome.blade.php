@@ -9,19 +9,32 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
+    <!-- Prevent dark mode FOUC -->
+    <script>
+        (function () {
+            try {
+                const theme = localStorage.getItem('eduva-theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (theme === 'dark' || (!theme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased text-slate-900 bg-white min-h-screen flex flex-col" x-data="{ mobileMenu: false }">
+<body class="font-sans antialiased text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950 min-h-screen flex flex-col" x-data="{ mobileMenu: false }">
 
     <!-- 1. Navbar -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <header class="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200/80 dark:border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <a href="{{ url('/') }}" class="flex items-center gap-2.5">
                     <div class="w-9 h-9 bg-gradient-to-br from-primary to-cyan-500 rounded-xl flex items-center justify-center text-white shadow-xs">
                         <i data-lucide="graduation-cap" class="w-5 h-5"></i>
                     </div>
-                    <span class="font-extrabold text-xl tracking-tight text-slate-900">EDUVA</span>
+                    <span class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white">EDUVA</span>
                 </a>
 
                 <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
@@ -31,6 +44,16 @@
                 </nav>
 
                 <div class="hidden md:flex items-center gap-3">
+                    <button
+                        type="button"
+                        @click="$store.theme.toggle()"
+                        :title="$store.theme.dark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
+                        aria-label="Toggle dark mode"
+                        class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                        <svg x-show="!$store.theme.dark" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        <svg x-show="$store.theme.dark" x-cloak class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    </button>
                     @if (Route::has('login'))
                         @auth
                             <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="eduva-btn-primary">
@@ -38,7 +61,7 @@
                                 <span>Buka Dashboard</span>
                             </a>
                         @else
-                            <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-primary transition-colors">
+                            <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">
                                 Login
                             </a>
                             <a href="{{ route('login') }}" class="eduva-btn-primary">
@@ -49,10 +72,22 @@
                     @endif
                 </div>
 
-                <button type="button" @click="mobileMenu = !mobileMenu" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Menu">
-                    <i data-lucide="menu" class="w-5 h-5" x-show="!mobileMenu"></i>
-                    <i data-lucide="x" class="w-5 h-5" x-show="mobileMenu" x-cloak></i>
-                </button>
+                <div class="flex md:hidden items-center gap-1.5">
+                    <button
+                        type="button"
+                        @click="$store.theme.toggle()"
+                        :title="$store.theme.dark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
+                        aria-label="Toggle dark mode"
+                        class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                        <svg x-show="!$store.theme.dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        <svg x-show="$store.theme.dark" x-cloak class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    </button>
+                    <button type="button" @click="mobileMenu = !mobileMenu" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Menu">
+                        <i data-lucide="menu" class="w-5 h-5" x-show="!mobileMenu"></i>
+                        <i data-lucide="x" class="w-5 h-5" x-show="mobileMenu" x-cloak></i>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -73,20 +108,20 @@
     </header>
 
     <!-- 2. Hero Section -->
-    <section id="beranda" class="bg-gradient-to-b from-slate-50 via-white to-white pt-14 pb-20 lg:pt-20 lg:pb-24 border-b border-slate-100">
+    <section id="beranda" class="bg-gradient-to-b from-slate-50 via-white to-white dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 pt-14 pb-20 lg:pt-20 lg:pb-24 border-b border-slate-100 dark:border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-50 border border-primary-100 text-primary-700 text-xs font-semibold mb-6">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-600"></i>
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-50 dark:bg-blue-950/60 border border-primary-100 dark:border-blue-800/60 text-primary-700 dark:text-blue-300 text-xs font-semibold mb-6">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400"></i>
                     <span>Platform LMS Modern Berbasis AI untuk Sekolah &amp; Institusi</span>
                 </div>
 
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.12]">
                     Belajar Lebih Cerdas. <br class="hidden sm:inline" />
-                    <span class="text-primary">Mengajar Lebih Mudah.</span>
+                    <span class="text-primary dark:text-blue-400">Mengajar Lebih Mudah.</span>
                 </h1>
 
-                <p class="mt-5 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+                <p class="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
                     EDUVA menyatukan manajemen kelas, materi pembelajaran, tugas, ujian online dengan pengawasan aktif, analitik nilai, dan AI Tutor kontekstual dalam satu platform yang bersih dan cepat.
                 </p>
 
@@ -110,17 +145,17 @@
             </div>
 
             <!-- Visual Preview Dashboard EDUVA -->
-            <div class="mt-14 max-w-5xl mx-auto rounded-2xl border border-slate-200 bg-white shadow-dropdown overflow-hidden">
-                <div class="h-10 bg-slate-50 border-b border-slate-200 flex items-center justify-between px-4">
+            <div class="mt-14 max-w-5xl mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-dropdown overflow-hidden">
+                <div class="h-10 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4">
                     <div class="flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
                     </div>
                     <span class="text-[11px] font-medium text-slate-400">eduva.lms / dashboard</span>
                     <span class="w-12"></span>
                 </div>
-                <div class="p-5 sm:p-8 bg-slate-50/50 grid grid-cols-1 md:grid-cols-12 gap-5">
+                <div class="p-5 sm:p-8 bg-slate-50/50 dark:bg-slate-950/70 grid grid-cols-1 md:grid-cols-12 gap-5">
                     <!-- Mini Sidebar -->
                     <div class="hidden md:block md:col-span-3 bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5">
                         <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
