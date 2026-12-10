@@ -197,16 +197,16 @@
 
                 <!-- Kolom Kanan: Rekomendasi & AI Tutor Quick Card -->
                 <div class="space-y-6">
-                    <div class="bg-gradient-to-br from-indigo-900 to-primary rounded-2xl p-6 text-white shadow-sm relative overflow-hidden">
+                    <div class="eduva-cover rounded-2xl p-6 text-white shadow-sm relative overflow-hidden">
                         <div class="relative z-10">
                             <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider mb-3">
                                 Asisten Belajar
                             </span>
                             <h3 class="text-lg font-bold mb-1.5">Butuh Bantuan Memahami Materi?</h3>
-                            <p class="text-xs text-indigo-100 leading-relaxed mb-4">
+                            <p class="text-xs text-stone-200 leading-relaxed mb-4">
                                 Tanya AI Tutor mengenai materi pelajaran yang sulit atau minta rangkuman penjelasan yang mudah dipahami.
                             </p>
-                            <a href="{{ route('ai-tutor.index') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white text-primary hover:bg-indigo-50 rounded-xl text-xs font-bold shadow-2xs transition-colors">
+                            <a href="{{ route('ai-tutor.index') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-stone-100 text-stone-900 hover:bg-stone-200 rounded-xl text-xs font-bold shadow-2xs transition-colors">
                                 <span>Mulai Diskusi dengan AI</span>
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                             </a>

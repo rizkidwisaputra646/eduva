@@ -103,10 +103,10 @@
         </div>
 
         <!-- 2. Ringkasan Pertumbuhan & Kesehatan Sistem -->
-        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-sm">
+        <div class="eduva-cover text-white rounded-2xl p-6 shadow-sm">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                 <div>
-                    <span class="text-xs font-semibold tracking-wider uppercase text-indigo-300">Ringkasan Pertumbuhan 30 Hari Terakhir</span>
+                    <span class="text-xs font-semibold tracking-wider uppercase text-stone-300">Ringkasan Pertumbuhan 30 Hari Terakhir</span>
                     <h2 class="text-xl font-bold mt-1 text-white">Ekosistem Eduva Berjalan Stabil</h2>
                     <p class="text-sm text-slate-300 mt-1 max-w-xl">
                         Total pendaftaran akun baru mencapai {{ $newUsersThisMonth }} pengguna dengan pembentukan {{ $newCoursesThisMonth }} kelas pembelajaran baru oleh tenaga pendidik.

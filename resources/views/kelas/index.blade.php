@@ -23,27 +23,16 @@
     </x-slot>
 
     <div class="space-y-6">
-        @php
-            $gradients = [
-                'from-blue-600 to-indigo-700',
-                'from-teal-600 to-emerald-700',
-                'from-indigo-600 to-purple-700',
-                'from-slate-700 to-slate-900',
-                'from-rose-600 to-orange-600',
-                'from-cyan-600 to-blue-700',
-            ];
-        @endphp
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            @forelse($courses ?? [] as $index => $course)
+            @forelse($courses ?? [] as $course)
             @php
-                $grad = $gradients[$index % count($gradients)];
                 $studentsTotal = $course->students_count ?? $course->students()->count();
                 $activitiesTotal = ($course->materials_count ?? $course->materials()->count()) + ($course->quizzes_count ?? $course->quizzes()->count());
             @endphp
             <div class="bg-white rounded-2xl shadow-2xs border border-gray-200 overflow-hidden hover:shadow-md hover:border-gray-300 transition-all group flex flex-col relative">
-                <!-- Header Card dengan Gradient -->
-                <div class="h-36 bg-gradient-to-br {{ $grad }} p-5 flex flex-col justify-between relative text-white">
+                <!-- Header kelas -->
+                <div class="h-32 eduva-cover p-5 flex flex-col justify-between relative text-white">
                     <div class="flex items-center justify-between z-10">
                         <span class="inline-block px-2.5 py-0.5 bg-white/20 backdrop-blur-md rounded-md text-[11px] font-bold uppercase tracking-wider text-white">
                             KELAS

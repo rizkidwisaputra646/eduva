@@ -9,28 +9,33 @@ export default {
   theme: {
     extend: {
       colors: {
+        slate: {
+          50: '#f8f7f4', 100: '#f1f0ec', 200: '#e1e0da', 300: '#cccbc5',
+          400: '#a5a59f', 500: '#71716c', 600: '#565653', 700: '#41413e',
+          800: '#333331', 900: '#252524', 950: '#191919',
+        },
         // Konsep Warna Utama LMS Eduva - Modern Educational SaaS
-        page: '#F8FAFC',
+        page: '#F8F7F4',
         card: '#FFFFFF',
-        'card-border': '#E2E8F0',
-        border: '#E2E8F0',
+        'card-border': '#DFDFDA',
+        border: '#DFDFDA',
 
         // Tipografi
-        'text-main': '#0F172A',
-        'text-secondary': '#64748B',
-        'text-muted': '#64748B',
+        'text-main': '#252522',
+        'text-secondary': '#65655F',
+        'text-muted': '#65655F',
 
-        // Warna Utama & Aksen Eduva (Modern Blue / Indigo + Cyan)
+        // Warna Utama & Aksen Eduva (Terakota)
         primary: {
-          DEFAULT: '#2563EB',
-          hover: '#1D4ED8',
-          dark: '#1E40AF',
-          light: '#EFF6FF',
-          50: '#EFF6FF',
-          100: '#DBEAFE',
-          500: '#3B82F6',
-          600: '#2563EB',
-          700: '#1D4ED8',
+          DEFAULT: '#924A2E',
+          hover: '#783C25',
+          dark: '#683320',
+          light: '#FAF0E8',
+          50: '#FAF0E8',
+          100: '#EFD7C6',
+          500: '#A85B38',
+          600: '#924A2E',
+          700: '#783C25',
         },
         cyan: {
           50: '#ECFEFF',
@@ -66,7 +71,7 @@ export default {
 
         // Backward compatibility
         accent: '#06B6D4',
-        background: '#F8FAFC',
+        background: '#F8F7F4',
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],

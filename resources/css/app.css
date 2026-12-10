@@ -8,17 +8,17 @@
 
 :root {
   /* Design Tokens Palet Warna LMS Eduva - Modern Educational SaaS */
-  --eduva-bg-page: #F8FAFC;
+  --eduva-bg-page: #F8F7F4;
   --eduva-bg-card: #FFFFFF;
-  --eduva-border: #E2E8F0;
+  --eduva-border: #DFDFDA;
   
-  --eduva-text-main: #0F172A;
-  --eduva-text-secondary: #64748B;
+  --eduva-text-main: #252522;
+  --eduva-text-secondary: #65655F;
 
-  --eduva-primary: #2563EB;
-  --eduva-primary-hover: #1D4ED8;
-  --eduva-primary-light: #EFF6FF;
-  --eduva-accent: #06B6D4;
+  --eduva-primary: #924A2E;
+  --eduva-primary-hover: #783C25;
+  --eduva-primary-light: #FAF0E8;
+  --eduva-accent: #ad7453;
 
   /* Kategori Aktivitas */
   --eduva-green: #32865B;
@@ -39,16 +39,16 @@
 
 html.dark {
   color-scheme: dark;
-  --eduva-bg-page: #0B1120;
-  --eduva-bg-card: #111827;
-  --eduva-border: #1E293B;
+  --eduva-bg-page: #191919;
+  --eduva-bg-card: #252524;
+  --eduva-border: #333331;
 
-  --eduva-text-main: #F1F5F9;
-  --eduva-text-secondary: #94A3B8;
+  --eduva-text-main: #f1f0ec;
+  --eduva-text-secondary: #aba9a2;
 
-  --eduva-primary: #3B82F6;
-  --eduva-primary-hover: #2563EB;
-  --eduva-primary-light: rgba(37, 99, 235, 0.16);
+  --eduva-primary: #ecc1a1;
+  --eduva-primary-hover: #924A2E;
+  --eduva-primary-light: #39312c;
 }
 
 body {
@@ -84,17 +84,17 @@ body {
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #aba9a2;
 }
 
 html.dark ::-webkit-scrollbar-track {
-  background: #0F172A;
+  background: #252522;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #494946;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #545450;
 }
 
 /* AI Tutor Markdown Typography & Code Rendering */
@@ -140,7 +140,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 }
 
 .ai-markdown a {
-  color: #438FCE;
+  color: var(--eduva-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -166,17 +166,17 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 }
 
 .ai-markdown li::marker {
-  color: #438FCE;
+  color: var(--eduva-primary);
   font-weight: 600;
 }
 
 .ai-markdown blockquote {
   margin: 0.875em 0;
   padding: 0.625rem 0.875rem;
-  border-left: 3px solid #438FCE;
+  border-left: 3px solid var(--eduva-primary);
   background-color: #F5F8FC;
   border-radius: 0 0.5rem 0.5rem 0;
-  color: #475569;
+  color: #545450;
 }
 
 .ai-markdown hr {
@@ -223,7 +223,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 
 .ai-markdown td {
   padding: 0.5rem 0.75rem;
-  border-top: 1px solid #F1F5F9;
+  border-top: 1px solid #f1f0ec;
   color: #263445;
   vertical-align: top;
 }
@@ -232,8 +232,8 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   margin: 0.875rem 0;
   border-radius: 0.75rem;
   overflow: hidden;
-  border: 1px solid #1E293B;
-  background-color: #0F172A;
+  border: 1px solid #333331;
+  background-color: #252522;
 }
 
 .ai-code-header {
@@ -242,8 +242,8 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.45rem 0.75rem;
-  background-color: #1E293B;
-  border-bottom: 1px solid #334155;
+  background-color: #333331;
+  border-bottom: 1px solid #494946;
   font-size: 0.75rem;
   color: #CBD5E1;
 }
@@ -255,7 +255,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8125rem;
   line-height: 1.6;
-  color: #E2E8F0;
+  color: #DFDFDA;
   background: transparent;
 }
 
@@ -318,7 +318,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 /* Rich Text Content (Questions, Options, Student Essays) */
 [contenteditable][data-placeholder]:empty:before {
   content: attr(data-placeholder);
-  color: #94A3B8;
+  color: #aba9a2;
   pointer-events: none;
   display: block;
 }
@@ -336,7 +336,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .rich-content h1,
 .rich-content h2,
 .rich-content h3 {
-  color: #1E293B;
+  color: #333331;
   font-weight: 700;
   line-height: 1.35;
   margin: 0.9em 0 0.4em;
@@ -361,17 +361,17 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   margin: 0.4rem 0;
 }
 .rich-content a {
-  color: #438FCE;
+  color: var(--eduva-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .rich-content blockquote {
   margin: 0.75rem 0;
   padding: 0.625rem 0.875rem;
-  border-left: 3px solid #438FCE;
+  border-left: 3px solid var(--eduva-primary);
   border-radius: 0 0.5rem 0.5rem 0;
   background: #F5F8FC;
-  color: #475569;
+  color: #545450;
 }
 .rich-content table {
   display: block;
@@ -389,7 +389,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   vertical-align: top;
 }
 .rich-content th {
-  background: #F1F5F9;
+  background: #f1f0ec;
   font-weight: 600;
 }
 .rich-content code {
@@ -404,7 +404,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   max-width: 100%;
   height: auto;
   border-radius: 0.75rem;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #DFDFDA;
   margin: 0.5rem 0;
   display: inline-block;
 }
@@ -429,62 +429,62 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 
 /* Dark mode typography for AI Markdown & Rich Content */
 html.dark .ai-markdown {
-  color: #E2E8F0;
+  color: #e4e3de;
 }
 html.dark .ai-markdown h1,
 html.dark .ai-markdown h2,
 html.dark .ai-markdown h3,
 html.dark .ai-markdown h4,
 html.dark .ai-markdown strong {
-  color: #F8FAFC;
+  color: #faf9f6;
 }
 html.dark .ai-markdown blockquote {
-  background-color: #1E293B;
-  color: #CBD5E1;
+  background-color: #333331;
+  color: #d0cfc9;
 }
 html.dark .ai-markdown hr {
-  border-color: #334155;
+  border-color: #494946;
 }
 html.dark .ai-markdown :not(pre) > code {
-  background-color: #1E293B;
-  color: #7DD3FC;
+  background-color: #333331;
+  color: #ecc1a1;
 }
 html.dark .ai-markdown .ai-table-wrap {
-  border-color: #334155;
-  background-color: #0F172A;
+  border-color: #494946;
+  background-color: var(--eduva-bg-page);
 }
 html.dark .ai-markdown thead {
-  background-color: #1E293B;
-  border-bottom-color: #334155;
+  background-color: #333331;
+  border-bottom-color: #494946;
 }
 html.dark .ai-markdown th,
 html.dark .ai-markdown td {
-  color: #E2E8F0;
-  border-top-color: #1E293B;
+  color: #e4e3de;
+  border-top-color: #333331;
 }
 
 html.dark .rich-content h1,
 html.dark .rich-content h2,
 html.dark .rich-content h3 {
-  color: #F8FAFC;
+  color: #faf9f6;
 }
 html.dark .rich-content blockquote {
-  background: #1E293B;
-  color: #CBD5E1;
+  background: #333331;
+  color: #d0cfc9;
 }
 html.dark .rich-content th,
 html.dark .rich-content td {
-  border-color: #334155;
+  border-color: #494946;
 }
 html.dark .rich-content th {
-  background: #1E293B;
+  background: #333331;
 }
 html.dark .rich-content code {
-  background: #1E293B;
-  color: #7DD3FC;
+  background: #333331;
+  color: #ecc1a1;
 }
 html.dark .rich-content img {
-  border-color: #334155;
+  border-color: #494946;
 }
 
 /* Low-specificity dark mode fallbacks so all pages adapt cleanly without overriding explicit dark:* utilities */
@@ -492,7 +492,7 @@ html.dark .rich-content img {
 :where(html.dark) .bg-white\/95,
 :where(html.dark) .bg-white\/90,
 :where(html.dark) .bg-white\/80 {
-  background-color: #111827;
+  background-color: var(--eduva-bg-card);
 }
 :where(html.dark) .bg-slate-50,
 :where(html.dark) .bg-slate-50\/50,
@@ -502,17 +502,17 @@ html.dark .rich-content img {
 :where(html.dark) .bg-\[\#F8FAFC\],
 :where(html.dark) .bg-\[\#F5F8FC\],
 :where(html.dark) .bg-\[\#F8FAFD\] {
-  background-color: #0F172A;
+  background-color: var(--eduva-bg-page);
 }
 :where(html.dark) .bg-slate-100,
 :where(html.dark) .bg-slate-100\/80,
 :where(html.dark) .bg-gray-100 {
-  background-color: #1E293B;
+  background-color: #333331;
 }
 :where(html.dark) .bg-primary-50,
 :where(html.dark) .bg-blue-50,
 :where(html.dark) .bg-\[\#DFEAF9\] {
-  background-color: rgba(37, 99, 235, 0.18);
+  background-color: #39312c;
 }
 :where(html.dark) .bg-cyan-50,
 :where(html.dark) .bg-sky-50 {
@@ -548,11 +548,12 @@ html.dark .rich-content img {
 :where(html.dark) .hover\:bg-slate-50:hover,
 :where(html.dark) .hover\:bg-gray-50:hover,
 :where(html.dark) .hover\:bg-\[\#F5F8FC\]:hover {
-  background-color: #1E293B;
+  background-color: #333331;
 }
+:where(html.dark) .hover\:bg-primary-50:hover,
 :where(html.dark) .hover\:bg-slate-100:hover,
 :where(html.dark) .hover\:bg-gray-100:hover {
-  background-color: #334155;
+  background-color: #494946;
 }
 :where(html.dark) .border-slate-200,
 :where(html.dark) .border-slate-200\/80,
@@ -565,12 +566,12 @@ html.dark .rich-content img {
 :where(html.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
 :where(html.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 :where(html.dark) .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #1E293B;
+  border-color: #333331;
 }
 :where(html.dark) .border-primary-100,
 :where(html.dark) .border-blue-100,
 :where(html.dark) .border-blue-200 {
-  border-color: rgba(59, 130, 246, 0.35);
+  border-color: #685041;
 }
 :where(html.dark) .text-slate-900,
 :where(html.dark) .text-slate-800,
@@ -578,39 +579,49 @@ html.dark .rich-content img {
 :where(html.dark) .text-gray-800,
 :where(html.dark) .text-\[\#263445\],
 :where(html.dark) .text-\[\#1A2533\] {
-  color: #F1F5F9;
+  color: #f1f0ec;
 }
 :where(html.dark) .text-slate-700,
 :where(html.dark) .text-gray-700 {
-  color: #CBD5E1;
+  color: #d0cfc9;
 }
 :where(html.dark) .text-slate-600,
 :where(html.dark) .text-gray-600 {
-  color: #94A3B8;
+  color: #b5b4ad;
 }
 :where(html.dark) .text-slate-500,
 :where(html.dark) .text-gray-500,
 :where(html.dark) .text-\[\#718096\] {
-  color: #94A3B8;
+  color: #b5b4ad;
 }
 :where(html.dark) .text-primary-700,
 :where(html.dark) .text-\[\#2E6C9E\] {
-  color: #93C5FD;
+  color: #ecc1a1;
 }
 :where(html.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
 :where(html.dark) select,
 :where(html.dark) textarea {
-  background-color: #0F172A;
-  border-color: #334155;
-  color: #F1F5F9;
+  background-color: var(--eduva-bg-page);
+  border-color: #494946;
+  color: #f1f0ec;
 }
 :where(html.dark) input::placeholder,
 :where(html.dark) textarea::placeholder {
-  color: #64748B;
+  color: #a5a49d;
 }
-:where(html.dark) aside .bg-\[\#DFEAF9\] {
-  background-color: rgba(37, 99, 235, 0.22);
+
+html.dark .text-primary,
+html.dark .rich-content a,
+html.dark .ai-markdown a {
+  color: var(--eduva-primary);
 }
-:where(html.dark) aside .text-\[\#2E6C9E\] {
-  color: #93C5FD;
+
+:focus-visible {
+  outline: 2px solid var(--eduva-primary);
+  outline-offset: 3px;
+}
+
+.eduva-cover {
+  background-color: #343431;
+  border-inline-start: 4px solid #c58e6e;
 }

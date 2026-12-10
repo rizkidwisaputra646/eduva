@@ -9,18 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Prevent dark mode FOUC -->
-    <script>
-        (function () {
-            try {
-                const theme = localStorage.getItem('eduva-theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (theme === 'dark' || (!theme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                }
-            } catch (e) {}
-        })();
-    </script>
+    @include('layouts.partials.theme-init')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -31,7 +20,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 bg-gradient-to-br from-primary to-cyan-500 rounded-xl flex items-center justify-center text-white shadow-xs">
+                    <div class="w-9 h-9 bg-primary rounded-xl flex items-center justify-center text-white shadow-xs">
                         <i data-lucide="graduation-cap" class="w-5 h-5"></i>
                     </div>
                     <span class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white">EDUVA</span>
@@ -61,11 +50,8 @@
                                 <span>Buka Dashboard</span>
                             </a>
                         @else
-                            <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">
-                                Login
-                            </a>
                             <a href="{{ route('login') }}" class="eduva-btn-primary">
-                                <span>Mulai Belajar</span>
+                                <span>Masuk ke Portal</span>
                                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
                             </a>
                         @endauth
@@ -100,32 +86,26 @@
                 @auth
                     <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="eduva-btn-primary w-full">Buka Dashboard</a>
                 @else
-                    <a href="{{ route('login') }}" class="eduva-btn-secondary w-full">Login</a>
-                    <a href="{{ route('login') }}" class="eduva-btn-primary w-full">Mulai Belajar</a>
+                    <a href="{{ route('login') }}" class="eduva-btn-primary w-full">Masuk ke Portal</a>
                 @endauth
             </div>
         </div>
     </header>
 
     <!-- 2. Hero Section -->
-    <section id="beranda" class="bg-gradient-to-b from-slate-50 via-white to-white dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 pt-14 pb-20 lg:pt-20 lg:pb-24 border-b border-slate-100 dark:border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-50 dark:bg-blue-950/60 border border-primary-100 dark:border-blue-800/60 text-primary-700 dark:text-blue-300 text-xs font-semibold mb-6">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400"></i>
-                    <span>Platform LMS Modern Berbasis AI untuk Sekolah &amp; Institusi</span>
-                </div>
-
+    <section id="beranda" class="bg-slate-50 dark:bg-slate-950 pt-14 pb-20 lg:pt-20 lg:pb-24 border-b border-slate-100 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid items-center gap-10 xl:grid-cols-[0.9fr_1.1fr]">
+            <div class="max-w-2xl">
                 <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.12]">
                     Belajar Lebih Cerdas. <br class="hidden sm:inline" />
-                    <span class="text-primary dark:text-blue-400">Mengajar Lebih Mudah.</span>
+                    <span class="text-primary">Mengajar Lebih Mudah.</span>
                 </h1>
 
-                <p class="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                    EDUVA menyatukan manajemen kelas, materi pembelajaran, tugas, ujian online dengan pengawasan aktif, analitik nilai, dan AI Tutor kontekstual dalam satu platform yang bersih dan cepat.
+                <p class="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
+                    Kelola kelas, bagikan materi, dan pantau hasil ujian. Siswa bisa mengumpulkan tugas dan membahas materi bersama AI Tutor.
                 </p>
 
-                <div class="mt-8 flex flex-col sm:flex-row justify-center gap-3.5">
+                <div class="mt-8 flex flex-col sm:flex-row gap-3.5">
                     @auth
                         <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="eduva-btn-primary px-6 py-3 text-base">
                             <span>Masuk ke Dashboard</span>
@@ -134,7 +114,7 @@
                     @else
                         <a href="{{ route('login') }}" class="eduva-btn-primary px-6 py-3 text-base">
                             <i data-lucide="log-in" class="w-4 h-4"></i>
-                            <span>Login ke Portal</span>
+                            <span>Masuk ke Portal</span>
                         </a>
                     @endauth
                     <a href="#fitur" class="eduva-btn-secondary px-6 py-3 text-base">
@@ -145,19 +125,11 @@
             </div>
 
             <!-- Visual Preview Dashboard EDUVA -->
-            <div class="mt-14 max-w-5xl mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-dropdown overflow-hidden">
-                <div class="h-10 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
-                    </div>
-                    <span class="text-[11px] font-medium text-slate-400">eduva.lms / dashboard</span>
-                    <span class="w-12"></span>
-                </div>
+            <div class="min-w-0 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+                <div class="bg-white border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-900">Pratinjau dashboard</div>
                 <div class="p-5 sm:p-8 bg-slate-50/50 dark:bg-slate-950/70 grid grid-cols-1 md:grid-cols-12 gap-5">
                     <!-- Mini Sidebar -->
-                    <div class="hidden md:block md:col-span-3 bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                    <div class="hidden md:block md:col-span-3 xl:hidden bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5">
                         <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
                             <div class="w-6 h-6 rounded-lg bg-primary flex items-center justify-center text-white text-xs font-bold">E</div>
                             <span class="text-xs font-bold text-slate-800">EDUVA LMS</span>
@@ -177,7 +149,7 @@
                     </div>
 
                     <!-- Mini Main Area -->
-                    <div class="md:col-span-9 space-y-4">
+                    <div class="md:col-span-9 xl:col-span-12 space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                             <div class="bg-white rounded-xl border border-slate-200/80 p-4">
                                 <div class="flex items-center justify-between text-xs text-slate-500 mb-1">

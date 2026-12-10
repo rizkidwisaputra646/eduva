@@ -55,15 +55,10 @@
         @endif
 
         <!-- Banner Kelas Fresh & Modern -->
-        <div class="relative w-full h-48 md:h-64 rounded-xl md:rounded-2xl overflow-hidden shadow-xs mt-4 border border-[#E5EAF0]">
-            <!-- Background Cover -->
-            <div class="absolute inset-0 bg-gradient-to-r from-[#438FCE] to-[#5B68BE]"></div>
-            <!-- Pattern Overlay -->
-            <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 20px 20px;"></div>
-            
+        <div class="eduva-cover relative w-full h-44 md:h-52 rounded-xl md:rounded-2xl overflow-hidden shadow-xs mt-4 border border-[#E5EAF0]">
             <div class="absolute bottom-0 left-0 p-6 md:p-8 w-full">
                 <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">{{ $course->title }}</h1>
-                <p class="text-blue-50 text-base md:text-lg opacity-90">{{ $course->description ?? 'Deskripsi Mata Pelajaran' }}</p>
+                <p class="text-stone-200 text-base md:text-lg opacity-90">{{ $course->description ?? 'Deskripsi Mata Pelajaran' }}</p>
             </div>
             
             @if(Auth::user()->role === 'guru' || Auth::user()->role === 'admin')
@@ -78,17 +73,17 @@
         <div class="border-b border-[#E5EAF0]">
             <nav class="-mb-px flex gap-6" aria-label="Tabs">
                 <button @click="activeTab = 'stream'" 
-                        :class="activeTab === 'stream' ? 'border-[#438FCE] text-[#438FCE] font-semibold' : 'border-transparent text-[#718096] hover:border-[#E5EAF0] hover:text-[#263445]'" 
+                        :class="activeTab === 'stream' ? 'border-primary text-primary font-semibold' : 'border-transparent text-[#718096] hover:border-[#E5EAF0] hover:text-[#263445]'"
                         class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium transition-colors">
                     Forum
                 </button>
                 <button @click="activeTab = 'classwork'" 
-                        :class="activeTab === 'classwork' ? 'border-[#438FCE] text-[#438FCE] font-semibold' : 'border-transparent text-[#718096] hover:border-[#E5EAF0] hover:text-[#263445]'" 
+                        :class="activeTab === 'classwork' ? 'border-primary text-primary font-semibold' : 'border-transparent text-[#718096] hover:border-[#E5EAF0] hover:text-[#263445]'"
                         class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium transition-colors">
                     Tugas Kelas
                 </button>
                 <button @click="activeTab = 'people'" 
-                        :class="activeTab === 'people' ? 'border-[#438FCE] text-[#438FCE] font-semibold' : 'border-transparent text-[#718096] hover:border-[#E5EAF0] hover:text-[#263445]'" 
+                        :class="activeTab === 'people' ? 'border-primary text-primary font-semibold' : 'border-transparent text-[#718096] hover:border-[#E5EAF0] hover:text-[#263445]'"
                         class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium transition-colors">
                     Anggota
                 </button>
@@ -113,7 +108,7 @@
                         @empty
                             <p class="text-xs text-[#718096] mb-3">Tidak ada tugas yang perlu segera diselesaikan.</p>
                         @endforelse
-                        <a href="#" @click.prevent="activeTab = 'classwork'" class="text-xs font-semibold text-[#438FCE] hover:text-[#2E6C9E] block mt-2">Lihat semua &rarr;</a>
+                        <a href="#" @click.prevent="activeTab = 'classwork'" class="text-xs font-semibold text-primary hover:text-primary-700 block mt-2">Lihat semua &rarr;</a>
                     </div>
                 </div>
                 
@@ -123,7 +118,7 @@
                     <!-- Pengumuman Input -->
                     <div x-data="{ expanded: false }" class="bg-white rounded-xl shadow-xs border border-[#E5EAF0] overflow-hidden transition-all">
                         <div x-show="!expanded" @click="expanded = true" class="p-4 flex items-center gap-4 cursor-text hover:bg-slate-50/50 transition-colors">
-                            <div class="w-10 h-10 rounded-full bg-[#DFEAF9] flex items-center justify-center text-[#438FCE] font-bold">
+                            <div class="w-10 h-10 rounded-full bg-primary-50 flex items-center justify-center text-primary font-bold">
                                 {{ substr(Auth::user()->name, 0, 1) }}
                             </div>
                             <div class="flex-1 text-[#718096] text-sm">
@@ -136,7 +131,7 @@
                                 <x-rich-editor name="content" :uploadUrl="route('courses.rich-content-media.upload', $course->id)" placeholder="Umumkan sesuatu ke kelas Anda..." />
                                 <div class="mt-3 flex justify-end gap-2">
                                     <button type="button" @click="expanded = false" class="px-4 py-2 text-[#718096] hover:bg-[#F5F8FC] rounded-lg text-sm font-medium">Batal</button>
-                                    <button type="submit" class="px-4 py-2 bg-[#438FCE] text-white rounded-lg text-sm font-medium hover:bg-[#387EB8] transition-colors shadow-2xs">Posting</button>
+                                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors shadow-2xs">Posting</button>
                                 </div>
                             </form>
                         </div>
@@ -148,7 +143,7 @@
                     <div class="bg-white rounded-xl shadow-xs border border-[#E5EAF0] p-5">
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-full bg-[#DFEAF9] flex items-center justify-center text-[#438FCE] font-bold">
+                                <div class="w-10 h-10 rounded-full bg-primary-50 flex items-center justify-center text-primary font-bold">
                                     {{ substr($announcement->user->name, 0, 1) }}
                                 </div>
                                 <div>
@@ -180,7 +175,7 @@
 
                                     <div class="mt-6 flex justify-end gap-3">
                                         <button type="button" x-on:click="$dispatch('close')" class="px-4 py-2 border border-[#E5EAF0] rounded-xl text-[#718096] hover:bg-[#F5F8FC] text-sm font-medium">Batal</button>
-                                        <button type="submit" class="px-4 py-2 bg-[#438FCE] text-white rounded-xl hover:bg-[#387EB8] text-sm font-medium">Simpan Perubahan</button>
+                                        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary-hover text-sm font-medium">Simpan Perubahan</button>
                                     </div>
                                 </form>
                             </x-modal>
@@ -245,12 +240,12 @@
                         @click="toggleAll()"
                         :aria-expanded="allOpen ? 'true' : 'false'"
                         :title="allOpen ? 'Tutup seluruh pertemuan' : 'Buka seluruh pertemuan'"
-                        class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E5EAF0] bg-[#F5F8FC] text-[#263445] hover:text-[#438FCE] hover:border-[#438FCE]/50 hover:bg-white transition-all shadow-2xs inline-flex items-center gap-1.5"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E5EAF0] bg-[#F5F8FC] text-[#263445] hover:text-primary hover:border-primary/50 hover:bg-white transition-all shadow-2xs inline-flex items-center gap-1.5"
                     >
-                        <svg x-show="!allOpen" class="w-3.5 h-3.5 text-[#438FCE] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg x-show="!allOpen" class="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                         </svg>
-                        <svg x-show="allOpen" x-cloak class="w-3.5 h-3.5 text-[#438FCE] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg x-show="allOpen" x-cloak class="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
                         </svg>
                         <span x-text="allOpen ? 'Tutup Semua' : 'Buka Semua'">Buka Semua</span>
@@ -262,7 +257,7 @@
                         type="button"
                         x-data
                         @click="$dispatch('open-add-activity', { meetingTopic: '', lockMeeting: false }); $dispatch('open-modal', 'add-activity')"
-                        class="px-3.5 py-1.5 bg-[#438FCE] text-white rounded-lg font-semibold text-xs hover:bg-[#387EB8] transition-all shadow-xs flex items-center gap-1.5"
+                        class="px-3.5 py-1.5 bg-primary text-white rounded-lg font-semibold text-xs hover:bg-primary-hover transition-all shadow-xs flex items-center gap-1.5"
                     >
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                         <span>Tambah Aktivitas</span>
@@ -283,10 +278,10 @@
                             :aria-expanded="isOpen(topicIds[{{ $loop->index }}]) ? 'true' : 'false'"
                             class="flex-1 text-left flex items-center gap-2.5 group focus:outline-none min-w-0"
                         >
-                            <svg class="w-4 h-4 text-[#718096] group-hover:text-[#438FCE] transition-transform duration-200 shrink-0" :class="isOpen(topicIds[{{ $loop->index }}]) ? 'rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-[#718096] group-hover:text-primary transition-transform duration-200 shrink-0" :class="isOpen(topicIds[{{ $loop->index }}]) ? 'rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
-                            <h4 class="font-bold text-[#263445] text-sm group-hover:text-[#438FCE] transition-colors truncate">
+                            <h4 class="font-bold text-[#263445] text-sm group-hover:text-primary transition-colors truncate">
                                 {{ $topic }}
                             </h4>
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E5EAF0] text-[#718096] shrink-0">
@@ -300,7 +295,7 @@
                                 type="button"
                                 x-data
                                 @click="$dispatch('open-add-activity', { meetingTopic: @js((string) $topic), lockMeeting: true }); $dispatch('open-modal', 'add-activity')"
-                                class="text-xs px-2.5 py-1 bg-white border border-[#E5EAF0] text-[#718096] hover:text-[#438FCE] hover:border-[#438FCE] rounded-lg transition-colors font-medium flex items-center gap-1"
+                                class="text-xs px-2.5 py-1 bg-white border border-[#E5EAF0] text-[#718096] hover:text-primary hover:border-primary rounded-lg transition-colors font-medium flex items-center gap-1"
                                 title="Tambah aktivitas di pertemuan ini"
                             >
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
@@ -378,7 +373,7 @@
                                                 </div>
                                             @endif
                                         @elseif($item->activity_type === 'quiz')
-                                            <div class="w-8 h-8 rounded-lg bg-[#DFEAF9] text-[#438FCE] border border-[#C3DAF5] flex items-center justify-center shrink-0">
+                                            <div class="w-8 h-8 rounded-lg bg-primary-50 text-primary border border-primary-100 flex items-center justify-center shrink-0">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                                             </div>
                                         @elseif($item->activity_type === 'assignment')
@@ -394,7 +389,7 @@
                                         <!-- Title & Metadata Badges -->
                                         <div class="min-w-0 flex-1">
                                             <div class="flex items-center gap-2 flex-wrap">
-                                                <span @click="expanded = !expanded" class="font-semibold text-[#263445] text-xs sm:text-sm hover:text-[#438FCE] transition-colors cursor-pointer truncate">
+                                                <span @click="expanded = !expanded" class="font-semibold text-[#263445] text-xs sm:text-sm hover:text-primary transition-colors cursor-pointer truncate">
                                                     {{ $item->title }}
                                                 </span>
 
@@ -410,7 +405,7 @@
                                                         <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#E0F0E6] text-[#32865B] border border-[#C4E4CF]">Berkas</span>
                                                     @endif
                                                 @elseif($item->activity_type === 'quiz')
-                                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#DFEAF9] text-[#438FCE] border border-[#C3DAF5]">Kuis</span>
+                                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary-50 text-primary border border-primary-100">Kuis</span>
                                                 @elseif($item->activity_type === 'assignment')
                                                     <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#EEE5F8] text-[#895EB5] border border-[#DDCBEF]">Tugas</span>
                                                 @elseif($item->activity_type === 'attendance')
@@ -461,11 +456,11 @@
 
                                                 @if($item->activity_type === 'quiz' && $item->duration)
                                                     <span>•</span>
-                                                    <span class="text-[#438FCE] font-medium">{{ $item->formatted_duration }}</span>
+                                                    <span class="text-primary font-medium">{{ $item->formatted_duration }}</span>
                                                 @endif
                                                 @if($item->activity_type === 'quiz' && Auth::user()->role === 'siswa')
                                                     <span>•</span>
-                                                    <span class="text-[#438FCE] font-medium">
+                                                    <span class="text-primary font-medium">
                                                         Percobaan {{ $usedAttemptCount }} / {{ $attemptSettings['max_attempts'] ?? 'Tanpa Batas' }}
                                                     </span>
                                                 @endif
@@ -501,7 +496,7 @@
                                         <!-- Quick Primary Action for Student -->
                                         @if(Auth::user()->role === 'siswa')
                                             @if($item->activity_type === 'quiz' && $item->submissions->isEmpty())
-                                                <a href="{{ url('kuis/'.$item->id.'/kerjakan') }}" class="text-xs px-2.5 py-1 bg-[#438FCE] text-white rounded-lg font-medium hover:bg-[#387EB8] transition-colors shadow-2xs">
+                                                <a href="{{ url('kuis/'.$item->id.'/kerjakan') }}" class="text-xs px-2.5 py-1 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover transition-colors shadow-2xs">
                                                     Kerjakan
                                                 </a>
                                             @elseif($item->activity_type === 'quiz' && $item->submissions->isNotEmpty() && $canRetakeQuiz)
@@ -557,8 +552,8 @@
 
                                                 <!-- Tanya AI (Khusus Siswa & Materi) -->
                                                 @if(Auth::user()->role === 'siswa' && $item->activity_type === 'material')
-                                                <a href="{{ route('ai-tutor.index', ['course_id' => $course->id, 'meeting_id' => $item->id]) }}" class="w-full text-left px-3 py-1.5 text-[#438FCE] hover:bg-[#DFEAF9]/40 flex items-center gap-2 font-medium">
-                                                    <svg class="w-3.5 h-3.5 text-[#438FCE]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                                <a href="{{ route('ai-tutor.index', ['course_id' => $course->id, 'meeting_id' => $item->id]) }}" class="w-full text-left px-3 py-1.5 text-primary hover:bg-primary-50/40 flex items-center gap-2 font-medium">
+                                                    <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                                                     <span>Tanya AI Tutor</span>
                                                 </a>
                                                 @endif
@@ -574,11 +569,11 @@
                                                 <!-- Guru: Kelola Soal / Hasil / Pengumpulan -->
                                                 @if(Auth::user()->role === 'guru' || Auth::user()->role === 'admin')
                                                     @if($item->activity_type === 'quiz')
-                                                        <a href="{{ route('quizzes.show', $item->id) }}" class="w-full text-left px-3 py-1.5 text-[#438FCE] hover:bg-[#DFEAF9]/40 flex items-center gap-2 font-medium">
-                                                            <svg class="w-3.5 h-3.5 text-[#438FCE]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                                        <a href="{{ route('quizzes.show', $item->id) }}" class="w-full text-left px-3 py-1.5 text-primary hover:bg-primary-50/40 flex items-center gap-2 font-medium">
+                                                            <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                                             <span>Kelola Soal</span>
                                                         </a>
-                                                        <a href="{{ url('assignments/'.$item->id.'/submissions') }}" class="w-full text-left px-3 py-1.5 text-[#5B68BE] hover:bg-[#DFEAF9]/40 flex items-center gap-2 font-medium">
+                                                        <a href="{{ url('assignments/'.$item->id.'/submissions') }}" class="w-full text-left px-3 py-1.5 text-[#5B68BE] hover:bg-primary-50/40 flex items-center gap-2 font-medium">
                                                             <svg class="w-3.5 h-3.5 text-[#5B68BE]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                                                             <span>Hasil Ujian</span>
                                                         </a>
@@ -1198,8 +1193,8 @@
                         <button
                             type="button"
                             @click="typeDropdownOpen = !typeDropdownOpen; meetingDropdownOpen = false"
-                            class="w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#FAFBFD] hover:bg-white border rounded-[11px] text-left transition-all outline-none"
-                            :class="typeDropdownOpen ? 'bg-white border-[#438FCE] ring-2 ring-[#438FCE]/15' : 'border-[#D7DFE9] hover:border-[#438FCE]/60'"
+                            class="w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 bg-slate-50 hover:bg-white border rounded-[11px] text-left transition-all outline-none"
+                            :class="typeDropdownOpen ? 'bg-white border-primary ring-2 ring-primary/15' : 'border-[#D7DFE9] hover:border-primary/60'"
                         >
                             <div class="flex items-center gap-3 min-w-0">
                                 <span
@@ -1217,7 +1212,7 @@
                             </div>
                             <svg
                                 class="w-4 h-4 text-[#718096] shrink-0 transition-transform duration-200"
-                                :class="typeDropdownOpen ? 'rotate-180 text-[#438FCE]' : ''"
+                                :class="typeDropdownOpen ? 'rotate-180 text-primary' : ''"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
@@ -1238,7 +1233,7 @@
                                     type="button"
                                     @click="selectType(t.id)"
                                     class="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg text-left transition-colors"
-                                    :class="activityType === t.id ? 'bg-[#DFEAF9]/60 text-[#2E6C9E]' : 'hover:bg-[#F5F8FC] text-[#263445]'"
+                                    :class="activityType === t.id ? 'bg-primary-50/60 text-primary-700' : 'hover:bg-[#F5F8FC] text-[#263445]'"
                                 >
                                     <div class="flex items-center gap-2.5 min-w-0">
                                         <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" :class="t.badgeClass">
@@ -1251,7 +1246,7 @@
                                             <span class="text-[11px] text-[#718096] block leading-tight mt-0.5 truncate" x-text="t.desc"></span>
                                         </div>
                                     </div>
-                                    <svg x-show="activityType === t.id" class="w-4 h-4 text-[#438FCE] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg x-show="activityType === t.id" class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                                     </svg>
                                 </button>
@@ -1272,7 +1267,7 @@
                         <template x-if="lockMeeting">
                             <div class="w-full min-h-[46px] px-3.5 py-2.5 bg-[#F5F8FC] border border-[#D7DFE9] rounded-[11px] flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-2.5 min-w-0">
-                                    <span class="w-7 h-7 rounded-lg bg-[#DFEAF9] text-[#2E6C9E] flex items-center justify-center shrink-0">
+                                    <span class="w-7 h-7 rounded-lg bg-primary-50 text-primary-700 flex items-center justify-center shrink-0">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                         </svg>
@@ -1282,7 +1277,7 @@
                                         <span class="text-[11px] text-[#718096] block leading-tight mt-0.5 truncate" x-text="courseTitle + ' • Pertemuan aktif dipilih otomatis'"></span>
                                     </div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-md bg-[#DFEAF9] text-[#2E6C9E] text-[11px] font-semibold shrink-0">
+                                <span class="px-2 py-0.5 rounded-md bg-primary-50 text-primary-700 text-[11px] font-semibold shrink-0">
                                     Otomatis
                                 </span>
                             </div>
@@ -1294,15 +1289,15 @@
                                 <button
                                     type="button"
                                     @click="toggleMeetingDropdown()"
-                                    class="w-full min-h-[46px] flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#FAFBFD] hover:bg-white border rounded-[11px] text-left transition-all outline-none"
+                                    class="w-full min-h-[46px] flex items-center justify-between gap-3 px-3.5 py-2.5 bg-slate-50 hover:bg-white border rounded-[11px] text-left transition-all outline-none"
                                     :class="errors.topic
                                         ? 'border-[#C54B4B] bg-[#FDF0F0]/50 focus:border-[#C54B4B] focus:ring-2 focus:ring-[#C54B4B]/15'
-                                        : (meetingDropdownOpen ? 'bg-white border-[#438FCE] ring-2 ring-[#438FCE]/15' : 'border-[#D7DFE9] hover:border-[#438FCE]/60')"
+                                        : (meetingDropdownOpen ? 'bg-white border-primary ring-2 ring-primary/15' : 'border-[#D7DFE9] hover:border-primary/60')"
                                 >
                                     <div class="flex items-center gap-2.5 min-w-0">
                                         <span
                                             class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
-                                            :class="selectedTopic ? 'bg-[#DFEAF9] text-[#2E6C9E]' : 'bg-[#EEF2F7] text-[#718096]'"
+                                            :class="selectedTopic ? 'bg-primary-50 text-primary-700' : 'bg-[#EEF2F7] text-[#718096]'"
                                             x-text="selectedMeetingObj && selectedMeetingObj.meeting_number ? selectedMeetingObj.meeting_number : '#'"
                                         ></span>
                                         <div class="min-w-0">
@@ -1319,7 +1314,7 @@
                                     </div>
                                     <svg
                                         class="w-4 h-4 text-[#718096] shrink-0 transition-transform duration-200"
-                                        :class="meetingDropdownOpen ? 'rotate-180 text-[#438FCE]' : ''"
+                                        :class="meetingDropdownOpen ? 'rotate-180 text-primary' : ''"
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
@@ -1335,7 +1330,7 @@
                                     x-cloak
                                     class="absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-[#E5EAF0] overflow-hidden z-30"
                                 >
-                                    <div class="p-2 border-b border-[#E5EAF0] bg-[#FAFBFD]">
+                                    <div class="p-2 border-b border-[#E5EAF0] bg-slate-50">
                                         <div class="relative">
                                             <svg class="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
@@ -1346,7 +1341,7 @@
                                                 x-model="meetingSearch"
                                                 @keydown.enter.prevent="selectFirstOrNewMeeting()"
                                                 placeholder="Cari nomor/judul pertemuan atau ketik nama baru..."
-                                                class="w-full min-h-[38px] pl-9 pr-3 py-1.5 bg-white border border-[#D7DFE9] focus:border-[#438FCE] focus:ring-2 focus:ring-[#438FCE]/15 rounded-lg text-xs text-[#263445] placeholder:text-[#94A3B8] outline-none"
+                                                class="w-full min-h-[38px] pl-9 pr-3 py-1.5 bg-white border border-[#D7DFE9] focus:border-primary focus:ring-2 focus:ring-primary/15 rounded-lg text-xs text-[#263445] placeholder:text-[#94A3B8] outline-none"
                                             >
                                         </div>
                                     </div>
@@ -1357,12 +1352,12 @@
                                                 type="button"
                                                 @click="selectMeeting(m.topic)"
                                                 class="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors"
-                                                :class="selectedTopic === m.topic ? 'bg-[#DFEAF9]/60 text-[#2E6C9E]' : 'hover:bg-[#F5F8FC] text-[#263445]'"
+                                                :class="selectedTopic === m.topic ? 'bg-primary-50/60 text-primary-700' : 'hover:bg-[#F5F8FC] text-[#263445]'"
                                             >
                                                 <div class="flex items-center gap-2.5 min-w-0">
                                                     <span
                                                         class="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
-                                                        :class="selectedTopic === m.topic ? 'bg-[#438FCE] text-white' : 'bg-[#EEF2F7] text-[#263445]'"
+                                                        :class="selectedTopic === m.topic ? 'bg-primary text-white' : 'bg-[#EEF2F7] text-[#263445]'"
                                                         x-text="m.meeting_number"
                                                     ></span>
                                                     <div class="min-w-0">
@@ -1370,7 +1365,7 @@
                                                         <span class="text-[11px] text-[#718096] block leading-tight mt-0.5 truncate" x-text="m.course_title + ' • ' + m.activity_count + ' aktivitas'"></span>
                                                     </div>
                                                 </div>
-                                                <svg x-show="selectedTopic === m.topic" class="w-4 h-4 text-[#438FCE] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg x-show="selectedTopic === m.topic" class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                                                 </svg>
                                             </button>
@@ -1387,9 +1382,9 @@
                                             x-show="canCreateNewTopicFromSearch"
                                             type="button"
                                             @click="selectMeeting(meetingSearch.trim())"
-                                            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left bg-[#F5F8FC] hover:bg-[#DFEAF9]/70 text-[#2E6C9E] border border-dashed border-[#438FCE]/40 transition-colors mt-1"
+                                            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left bg-[#F5F8FC] hover:bg-primary-50/70 text-primary-700 border border-dashed border-primary/40 transition-colors mt-1"
                                         >
-                                            <span class="w-7 h-7 rounded-lg bg-[#438FCE] text-white flex items-center justify-center shrink-0">
+                                            <span class="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                                             </span>
                                             <div class="min-w-0">
@@ -1417,8 +1412,8 @@
                             x-model="title"
                             @input="if (title.trim()) errors.title = ''"
                             :placeholder="titlePlaceholder"
-                            class="w-full min-h-[46px] px-3.5 py-2.5 bg-[#FAFBFD] hover:bg-white focus:bg-white border rounded-[11px] text-sm text-[#263445] placeholder:text-[#94A3B8] transition-all outline-none"
-                            :class="errors.title ? 'border-[#C54B4B] bg-[#FDF0F0]/50 focus:border-[#C54B4B] focus:ring-2 focus:ring-[#C54B4B]/15' : 'border-[#D7DFE9] focus:border-[#438FCE] focus:ring-2 focus:ring-[#438FCE]/15'"
+                            class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 hover:bg-white focus:bg-white border rounded-[11px] text-sm text-[#263445] placeholder:text-[#94A3B8] transition-all outline-none"
+                            :class="errors.title ? 'border-[#C54B4B] bg-[#FDF0F0]/50 focus:border-[#C54B4B] focus:ring-2 focus:ring-[#C54B4B]/15' : 'border-[#D7DFE9] focus:border-primary focus:ring-2 focus:ring-primary/15'"
                         >
                         <p x-show="errors.title" x-cloak class="mt-1.5 text-xs text-[#C54B4B] font-medium" x-text="errors.title"></p>
                     </div>
@@ -1450,7 +1445,7 @@
                             x-model="videoUrl"
                             :disabled="activityType !== 'video'"
                             placeholder="https://www.youtube.com/watch?v=..."
-                            class="w-full min-h-[46px] px-3.5 py-2.5 bg-[#FAFBFD] hover:bg-white focus:bg-white border border-[#D7DFE9] focus:border-[#438FCE] focus:ring-2 focus:ring-[#438FCE]/15 rounded-[11px] text-sm text-[#263445] placeholder:text-[#94A3B8] transition-all outline-none"
+                            class="w-full min-h-[46px] px-3.5 py-2.5 bg-slate-50 hover:bg-white focus:bg-white border border-[#D7DFE9] focus:border-primary focus:ring-2 focus:ring-primary/15 rounded-[11px] text-sm text-[#263445] placeholder:text-[#94A3B8] transition-all outline-none"
                         >
                     </div>
 
@@ -1459,7 +1454,7 @@
                         <label class="block text-xs font-semibold text-[#263445] mb-1.5">
                             Berkas Dokumen Materi
                         </label>
-                        <div class="border-2 border-dashed border-[#CBD5E1] hover:border-[#438FCE] rounded-xl p-4 text-center bg-[#FAFBFD] hover:bg-white transition-all cursor-pointer relative">
+                        <div class="border-2 border-dashed border-[#CBD5E1] hover:border-primary rounded-xl p-4 text-center bg-slate-50 hover:bg-white transition-all cursor-pointer relative">
                             <input
                                 x-ref="fileInput"
                                 type="file"
@@ -1470,7 +1465,7 @@
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                             >
                             <div x-show="!selectedFileName" class="space-y-1.5 py-1">
-                                <div class="w-10 h-10 rounded-xl bg-[#DFEAF9]/70 text-[#438FCE] flex items-center justify-center mx-auto">
+                                <div class="w-10 h-10 rounded-xl bg-primary-50/70 text-primary flex items-center justify-center mx-auto">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                                     </svg>
@@ -1505,7 +1500,7 @@
                         <div class="p-4 bg-[#F8FAFD] rounded-xl border border-[#E5EAF0] space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <label class="block font-semibold text-[#263445] text-xs">Durasi Pengerjaan Ujian</label>
-                                <span class="text-[11px] font-semibold text-[#2E6C9E] bg-[#DFEAF9] px-2.5 py-0.5 rounded-md" x-text="durationLabel"></span>
+                                <span class="text-[11px] font-semibold text-primary-700 bg-primary-50 px-2.5 py-0.5 rounded-md" x-text="durationLabel"></span>
                             </div>
 
                             <div class="grid grid-cols-2 gap-3">
@@ -1519,7 +1514,7 @@
                                             max="24"
                                             x-model="hours"
                                             :disabled="activityType !== 'quiz'"
-                                            class="w-full min-h-[44px] pl-3.5 pr-12 py-2 bg-white border border-[#D7DFE9] focus:border-[#438FCE] focus:ring-2 focus:ring-[#438FCE]/15 rounded-[11px] text-sm font-semibold text-[#263445] outline-none"
+                                            class="w-full min-h-[44px] pl-3.5 pr-12 py-2 bg-white border border-[#D7DFE9] focus:border-primary focus:ring-2 focus:ring-primary/15 rounded-[11px] text-sm font-semibold text-[#263445] outline-none"
                                             placeholder="0"
                                         >
                                         <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#718096] text-xs">Jam</span>
@@ -1536,7 +1531,7 @@
                                             step="5"
                                             x-model="minutes"
                                             :disabled="activityType !== 'quiz'"
-                                            class="w-full min-h-[44px] pl-3.5 pr-14 py-2 bg-white border border-[#D7DFE9] focus:border-[#438FCE] focus:ring-2 focus:ring-[#438FCE]/15 rounded-[11px] text-sm font-semibold text-[#263445] outline-none"
+                                            class="w-full min-h-[44px] pl-3.5 pr-14 py-2 bg-white border border-[#D7DFE9] focus:border-primary focus:ring-2 focus:ring-primary/15 rounded-[11px] text-sm font-semibold text-[#263445] outline-none"
                                             placeholder="0"
                                         >
                                         <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#718096] text-xs">Menit</span>
@@ -1550,7 +1545,7 @@
                                     <button
                                         type="button"
                                         @click="setDurationPreset(preset[0], preset[1])"
-                                        class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-[#D7DFE9] text-[#263445] hover:border-[#438FCE] hover:text-[#438FCE] transition-colors"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white border border-[#D7DFE9] text-[#263445] hover:border-primary hover:text-primary transition-colors"
                                         x-text="preset[2]"
                                     ></button>
                                 </template>
@@ -1581,7 +1576,7 @@
                         <p x-show="activityType === 'quiz' && errors.quiz_range" x-cloak class="text-xs text-[#C54B4B] font-medium" x-text="errors.quiz_range"></p>
 
                         <!-- Anti-Cheat Checkbox -->
-                        <div class="p-3.5 bg-[#FAFBFD] rounded-xl border border-[#E5EAF0]">
+                        <div class="p-3.5 bg-slate-50 rounded-xl border border-[#E5EAF0]">
                             <label class="flex items-start gap-3 cursor-pointer">
                                 <input
                                     type="checkbox"
@@ -1589,7 +1584,7 @@
                                     value="1"
                                     x-model="detectTabSwitch"
                                     :disabled="activityType !== 'quiz'"
-                                    class="mt-0.5 rounded border-[#D7DFE9] text-[#438FCE] focus:ring-[#438FCE] h-4 w-4"
+                                    class="mt-0.5 rounded border-[#D7DFE9] text-primary focus:ring-primary h-4 w-4"
                                 >
                                 <div>
                                     <span class="block font-semibold text-[#263445] text-xs">Aktifkan Deteksi Pindah Tab (Anti-Cheating)</span>
@@ -1653,7 +1648,7 @@
                                 <span class="text-xs font-semibold text-[#263445]">Jadwal Sesi Presensi</span>
                                 <span
                                     x-show="attendanceDurationSummary"
-                                    class="text-[11px] font-medium text-[#2E6C9E] bg-[#DFEAF9] px-2.5 py-0.5 rounded-md"
+                                    class="text-[11px] font-medium text-primary-700 bg-primary-50 px-2.5 py-0.5 rounded-md"
                                     x-text="attendanceDurationSummary"
                                 ></span>
                             </div>
@@ -1688,7 +1683,7 @@
                 </div>
 
                 <!-- C. Modal Footer (Sticky, Selalu Terlihat, Rata Kanan) -->
-                <div class="px-5 sm:px-6 py-3.5 border-t border-[#E5EAF0] bg-[#FAFBFD] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 shrink-0">
+                <div class="px-5 sm:px-6 py-3.5 border-t border-[#E5EAF0] bg-slate-50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 shrink-0">
                     <button
                         type="button"
                         x-on:click="$dispatch('close')"
@@ -1698,7 +1693,7 @@
                     </button>
                     <button
                         type="submit"
-                        class="w-full sm:w-auto min-h-[42px] px-5 py-2 bg-[#438FCE] hover:bg-[#387EB8] text-white rounded-[11px] text-xs sm:text-sm font-semibold shadow-2xs transition-colors"
+                        class="w-full sm:w-auto min-h-[42px] px-5 py-2 bg-primary hover:bg-primary-hover text-white rounded-[11px] text-xs sm:text-sm font-semibold shadow-2xs transition-colors"
                         x-text="submitButtonLabel"
                     ></button>
                 </div>
@@ -1790,7 +1785,7 @@
                     </div>
                 </div>
 
-                <div class="px-5 py-3.5 border-t border-[#E5EAF0] bg-[#FAFBFD] flex justify-end gap-2.5">
+                <div class="px-5 py-3.5 border-t border-[#E5EAF0] bg-slate-50 flex justify-end gap-2.5">
                     <button type="button" x-on:click="$dispatch('close')" class="min-h-[40px] px-4 py-2 bg-white border border-[#D7DFE9] rounded-[11px] text-xs sm:text-sm font-medium text-[#263445] hover:bg-[#F5F8FC] transition-colors">
                         Batal
                     </button>
@@ -1939,7 +1934,7 @@
                             id: 'quiz',
                             name: 'Kuis / Ujian Online',
                             desc: 'Ujian pilihan ganda & esai dengan anti-cheat',
-                            badgeClass: 'bg-[#DFEAF9] text-[#438FCE]',
+                            badgeClass: 'bg-primary-50 text-primary',
                             iconPath: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
                         },
                         {

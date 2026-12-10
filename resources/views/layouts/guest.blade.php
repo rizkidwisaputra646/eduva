@@ -11,18 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Prevent dark mode FOUC -->
-    <script>
-        (function () {
-            try {
-                const theme = localStorage.getItem('eduva-theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (theme === 'dark' || (!theme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                }
-            } catch (e) {}
-        })();
-    </script>
+    @include('layouts.partials.theme-init')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -32,7 +21,7 @@
     <div class="hidden lg:flex lg:w-[46%] flex-col justify-between bg-slate-900 text-white p-12 relative overflow-hidden">
         <div class="relative z-10">
             <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center text-white shadow-sm">
+                <div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white shadow-sm">
                     <i data-lucide="graduation-cap" class="w-5 h-5"></i>
                 </div>
                 <span class="font-extrabold text-xl tracking-tight">EDUVA</span>
@@ -40,10 +29,7 @@
         </div>
 
         <div class="relative z-10 max-w-md space-y-6">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-cyan-300 text-xs font-semibold">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                <span>Learning Management System</span>
-            </div>
+            <p class="text-sm font-medium text-stone-300">Portal pembelajaran</p>
             <h1 class="text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight">
                 Belajar Lebih Cerdas. <br/>Mengajar Lebih Mudah.
             </h1>
@@ -53,7 +39,7 @@
 
             <div class="grid grid-cols-2 gap-3 pt-2">
                 <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-cyan-400 mb-1.5"></i>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-stone-300 mb-1.5"></i>
                     <p class="text-xs font-semibold">Ujian Terpantau</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">Autosave &amp; anti-cheat</p>
                 </div>
@@ -87,7 +73,7 @@
         <div class="w-full max-w-md">
             <div class="text-center lg:hidden mb-7">
                 <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center text-white shadow-xs">
+                    <div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-xs">
                         <i data-lucide="graduation-cap" class="w-5 h-5"></i>
                     </div>
                     <span class="font-extrabold text-2xl text-slate-900 dark:text-white tracking-tight">EDUVA</span>
