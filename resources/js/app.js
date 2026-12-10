@@ -18,6 +18,17 @@ document.addEventListener('DOMContentLoaded', () => {
 Alpine.data('examDashboard', examDashboard);
 Alpine.data('richEditor', richEditor);
 
+Alpine.store('theme', {
+    dark: document.documentElement.classList.contains('dark'),
+    toggle() {
+        this.dark = !this.dark;
+        document.documentElement.classList.toggle('dark', this.dark);
+        try {
+            localStorage.setItem('eduva-theme', this.dark ? 'dark' : 'light');
+        } catch (e) {}
+    }
+});
+
 window.Alpine = Alpine;
 
 Alpine.start();
