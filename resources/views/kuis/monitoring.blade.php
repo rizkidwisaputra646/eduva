@@ -60,10 +60,10 @@
 
         <!-- Kebijakan Pengawasan -->
         <details class="bg-white p-5 border border-slate-200/80 rounded-2xl shadow-xs">
-            <summary class="font-bold text-sm text-slate-900 cursor-pointer flex items-center justify-between">
-                <span class="inline-flex items-center gap-2">
+            <summary class="font-bold text-sm text-slate-900 cursor-pointer flex flex-wrap items-center justify-between gap-2">
+                <span class="inline-flex min-w-0 items-center gap-2">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4 text-primary"></i>
-                    <span>Konfigurasi Kebijakan Pengawasan (Untuk Sesi Baru)</span>
+                    <span class="break-words">Konfigurasi Kebijakan Pengawasan (Untuk Sesi Baru)</span>
                 </span>
                 <span class="text-xs font-medium text-primary">Ubah Pengaturan</span>
             </summary>
@@ -152,7 +152,33 @@
 
         <!-- Tabel Monitoring Siswa -->
         <div class="overflow-x-auto bg-white border border-slate-200/80 rounded-2xl shadow-xs">
-            <table class="w-full text-xs text-left">
+            <div class="md:hidden divide-y divide-slate-100">
+                <template x-for="row in filtered" :key="row.id">
+                    <article class="p-4 space-y-3 text-xs">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <strong class="block break-words text-sm text-slate-900" x-text="row.name"></strong>
+                                <span class="text-slate-500 font-mono" x-text="row.identity"></span>
+                                <span class="text-slate-500 block" x-show="row.attempt_number" x-text="'Percobaan #' + row.attempt_number"></span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full font-semibold" :class="row.status === 'submitted' ? 'bg-emerald-50 text-emerald-700' : (row.status === 'in_progress' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600')" x-text="row.status"></span>
+                        </div>
+                        <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-slate-600">
+                            <div><dt class="text-slate-400">Kelas</dt><dd class="break-words" x-text="row.class"></dd></div>
+                            <div><dt class="text-slate-400">Koneksi / Fokus</dt><dd x-text="row.connection + ' / ' + (row.focus || 'unknown')"></dd></div>
+                            <div><dt class="text-slate-400">Aktivitas terakhir</dt><dd x-text="row.last_activity ? new Date(row.last_activity).toLocaleTimeString() : '-'"></dd></div>
+                            <div><dt class="text-slate-400">Insiden / Risiko</dt><dd><strong x-text="row.count"></strong> / {{ $policy['threshold'] }} <span class="capitalize" x-text="row.risk"></span></dd></div>
+                        </dl>
+                        <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-3 font-semibold">
+                            <button type="button" class="text-primary" @click="student=String(row.id);refresh(true)">Detail</button>
+                            <button type="button" class="text-emerald-700" x-show="row.access_restriction && row.session_id" @click="actionRow=row;actionType='release';note=''">Buka Akses</button>
+                            <button type="button" class="text-rose-600" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='end';note=''">Akhiri</button>
+                            <button type="button" class="text-slate-600" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='accommodation';note=''">Akomodasi</button>
+                        </div>
+                    </article>
+                </template>
+            </div>
+            <table class="hidden md:table min-w-[900px] w-full text-xs text-left">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
                     <tr>
                         <th class="p-3.5">Siswa / NIM</th>
@@ -203,7 +229,7 @@
 
         <!-- Incident Timeline -->
         <section class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <h2 class="font-bold text-base text-slate-900">Incident Timeline Aktivitas Siswa</h2>
                 <button type="button" class="text-xs font-semibold text-primary hover:underline" @click="student='';refresh(true)">Tampilkan Semua Siswa</button>
             </div>
@@ -219,8 +245,8 @@
             <div class="divide-y divide-slate-100">
                 <template x-for="event in events" :key="event.id">
                     <article class="py-3 flex justify-between gap-3 text-xs">
-                        <div>
-                            <div class="flex items-center gap-2">
+                        <div class="min-w-0 break-words">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <strong class="text-slate-900" x-text="event.user.name"></strong>
                                 <span class="text-slate-400">&bull;</span>
                                 <time class="text-slate-500 font-mono" x-text="new Date(event.created_at).toLocaleString()"></time>

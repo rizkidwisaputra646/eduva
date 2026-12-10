@@ -186,7 +186,7 @@
         </aside>
 
         <!-- Main Content -->
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="min-w-0 flex-1 flex flex-col overflow-hidden">
             <!-- Mobile Topbar -->
             <header class="bg-white border-b border-[#E5EAF0] lg:hidden flex items-center justify-between h-16 px-4">
                 <div class="flex items-center gap-2">
@@ -200,13 +200,13 @@
 
             <!-- Page Header -->
             @isset($header)
-                <div class="bg-white border-b border-[#E5EAF0] py-4 px-6 lg:px-8 hidden lg:block">
+                <div class="eduva-page-header bg-white border-b border-[#E5EAF0] py-4 px-4 sm:px-6 lg:px-8">
                     {{ $header }}
                 </div>
             @endisset
 
             <!-- Content Area -->
-            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-[#F5F8FC] p-4 lg:p-8 relative z-0">
+            <main class="min-w-0 flex-1 overflow-x-auto overflow-y-auto bg-[#F5F8FC] p-4 lg:p-8 relative z-0">
                 {{ $slot }}
             </main>
         </div>

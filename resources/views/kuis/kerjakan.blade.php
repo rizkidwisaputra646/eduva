@@ -163,13 +163,13 @@
     <!-- ================= 2. LEMBAR PENGERJAAN SOAL (SINGLE QUESTION) ================= -->
     <div class="w-full flex-1 flex flex-col" x-show="started" x-cloak>
         <!-- Sticky Header Bar -->
-        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 py-3 px-4 sm:px-8">
+        <header class="sm:sticky sm:top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 py-3 px-4 sm:px-8">
             <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
+                <div class="flex min-w-0 items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
                         <i data-lucide="file-text" class="w-4 h-4"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <h3 class="font-bold text-sm text-slate-900 line-clamp-1">{{ $quiz->title }}</h3>
                         <div class="flex items-center gap-2 text-[11px] text-slate-500">
                             <span>Soal <strong x-text="currentIndex + 1">1</strong> dari {{ $quiz->questions->count() }}</span>
@@ -240,11 +240,11 @@
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <!-- Kolom Kiri: Satu Soal Aktif -->
-                    <div class="lg:col-span-8 space-y-5">
+                    <div class="lg:col-span-8 min-w-0 space-y-5 order-2 lg:order-1">
                         @forelse($quiz->questions as $index => $q)
                         <div
                             x-show="currentIndex === {{ $index }}"
-                            class="bg-white p-6 sm:p-8 rounded-2xl shadow-card border border-slate-200/80"
+                            class="min-w-0 bg-white p-4 sm:p-8 rounded-2xl shadow-card border border-slate-200/80"
                         >
                             <div class="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
                                 <div class="flex items-center gap-2">
@@ -303,8 +303,8 @@
                             @endif
 
                             <!-- Tombol Navigasi Bawah Soal -->
-                            <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex items-center gap-2">
+                            <div class="mt-8 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <button
                                         type="button"
                                         @click="prevQuestion()"
@@ -358,7 +358,7 @@
 
                     <!-- Kolom Kanan: Panel Navigasi Nomor Soal -->
                     @if($quiz->questions->count() > 0)
-                    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+                    <aside class="lg:col-span-4 min-w-0 space-y-4 order-1 lg:order-2 lg:sticky lg:top-24">
                         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5">
                             <div class="flex items-center justify-between mb-4">
                                 <h4 class="font-bold text-sm text-slate-900">Navigasi Soal</h4>
@@ -366,7 +366,7 @@
                             </div>
 
                             <!-- Grid Nomor Soal -->
-                            <div class="grid grid-cols-5 gap-2 mb-5">
+                            <div class="grid grid-cols-5 gap-2 mb-5 max-h-40 overflow-y-auto lg:max-h-none">
                                 @foreach($quiz->questions as $idx => $navQ)
                                 <button
                                     type="button"
@@ -386,7 +386,7 @@
                             </div>
 
                             <!-- Legenda Status -->
-                            <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600 pt-3 border-t border-slate-100 mb-5">
+                            <div class="hidden sm:grid grid-cols-2 gap-2 text-[11px] text-slate-600 pt-3 border-t border-slate-100 mb-5">
                                 <div class="flex items-center gap-1.5">
                                     <span class="w-3 h-3 rounded bg-primary-50 border-2 border-primary"></span>
                                     <span>Sedang dibuka</span>
