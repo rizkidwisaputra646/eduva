@@ -17,7 +17,7 @@
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden" x-data="{ sidebarOpen: false }">
+<body class="font-sans antialiased bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden" x-data="workspace" @keydown.window="shortcut($event)">
     <x-toast-notification />
     <div class="flex h-screen overflow-hidden">
         
@@ -25,7 +25,7 @@
         <div x-show="sidebarOpen" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] lg:hidden" @click="sidebarOpen = false"></div>
 
         <!-- Sidebar -->
-        <aside x-cloak :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 flex flex-col shadow-lg lg:shadow-none">
+        <aside id="navigation" aria-label="Navigasi utama" x-ref="navigation" x-cloak :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full', compact && 'is-compact']" class="fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 flex flex-col shadow-lg lg:shadow-none">
             <div class="flex items-center justify-between h-16 px-5 border-b border-slate-200/80 dark:border-slate-800">
                 <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white font-bold text-base shadow-xs">
@@ -44,13 +44,19 @@
                         <svg x-show="!$store.theme.dark" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                         <svg x-show="$store.theme.dark" x-cloak class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                     </button>
-                    <button @click="sidebarOpen = false" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <button type="button" @click="toggleWidth()" class="hidden lg:block p-1.5 rounded-lg hover:bg-gray-100" :aria-expanded="!compact" aria-controls="navigation" :title="compact ? 'Perluas menu' : 'Ringkas menu'" :aria-label="compact ? 'Perluas menu' : 'Ringkas menu'">
+                        <i data-lucide="panel-left" class="w-4 h-4"></i>
+                    </button>
+                    <button aria-label="Tutup menu" @click="sidebarOpen = false" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
 
-            <div class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+            <div class="sidebar-links flex-1 overflow-y-auto py-4 px-3 space-y-1">
+                <button type="button" @click="openSearch()" title="Cari menu (Ctrl+K)" aria-label="Cari menu" class="flex items-center gap-2 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 mb-4">
+                    <i data-lucide="search" class="w-4 h-4"></i><span>Cari menu</span><kbd class="ml-auto text-xs">Ctrl K</kbd>
+                </button>
                 @if(Auth::user()->role === 'admin')
                     <!-- MENU KHUSUS ADMINISTRATOR (Pusat Pengelolaan & Monitoring) -->
                     <p class="px-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Utama</p>
@@ -198,6 +204,18 @@
                 </div>
             </div>
         </aside>
+        <dialog x-ref="search" @keydown.escape.stop.prevent="$el.close()" aria-label="Cari menu" class="mx-auto mt-[12vh] w-[min(92vw,30rem)] bg-white text-gray-900 rounded-2xl shadow-xl backdrop:bg-black/50" @click.self="$el.close()">
+            <div class="p-3">
+                <input x-ref="query" x-model="query" autofocus type="search" aria-label="Nama menu" placeholder="Cari menu..." class="w-full px-4 py-3 bg-gray-50 rounded-xl" @keydown.enter.prevent="if (matches.length) location.assign(matches[0].url)">
+                <div class="mt-2 max-h-[50vh] overflow-auto">
+                    <template x-for="item in matches" :key="item.url">
+                        <a :href="item.url" x-text="item.label" class="block px-4 py-2.5 text-sm rounded-lg hover:bg-gray-100 focus:bg-gray-100"></a>
+                    </template>
+                    <p x-show="!matches.length" class="p-4 text-sm text-gray-500">Menu tidak ditemukan.</p>
+                </div>
+                <button type="button" @click="$refs.search.close()" class="mt-2 px-4 py-2 text-sm text-primary hover:underline">Tutup</button>
+            </div>
+        </dialog>
 
         <!-- Main Content -->
         <div class="min-w-0 flex-1 flex flex-col overflow-hidden">
@@ -218,7 +236,7 @@
                         <svg x-show="!$store.theme.dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                         <svg x-show="$store.theme.dark" x-cloak class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                     </button>
-                    <button @click="sidebarOpen = true" class="text-gray-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white focus:outline-none">
+                    <button aria-label="Buka menu" @click="sidebarOpen = true" class="text-gray-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white focus:outline-none">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     </button>
                 </div>

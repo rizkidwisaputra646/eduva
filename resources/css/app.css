@@ -601,3 +601,23 @@ html.dark .ai-markdown a {
   background-color: #333733;
   border-inline-start: 4px solid #829480;
 }
+
+/* Keep the mobile drawer full width regardless of the desktop preference. */
+@media (min-width: 1024px) {
+  #navigation.is-compact { width: 5rem; flex-shrink: 0; }
+  .is-compact > div:first-child { padding: 0; justify-content: center; }
+  .is-compact > div:first-child > a,
+  .is-compact .sidebar-links button :is(span, kbd),
+  .is-compact > div:last-child .ml-3 { display: none; }
+  .is-compact .sidebar-links > p { font-size: 0; line-height: 0; border-top: 1px solid var(--eduva-border); }
+  .is-compact .sidebar-links :is(a, button) { font-size: 0; padding-inline: 0; justify-content: center; }
+  .is-compact .sidebar-links svg { margin: 0; }
+  .is-compact > div:last-child > div { flex-direction: column; gap: .5rem; padding-inline: 0; }
+  .is-compact > div:last-child a { margin: 0; }
+}
+
+main table { font-variant-numeric: tabular-nums; }
+main tbody tr:focus-within { background: rgb(var(--surface-soft)); }
+@media (prefers-reduced-motion: reduce) {
+  #navigation { transition: none; }
+}

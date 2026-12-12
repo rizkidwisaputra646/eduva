@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\ExamSession;
 use App\Models\Material;
 use App\Models\Quiz;
 use App\Models\Submission;
@@ -18,6 +19,16 @@ class DashboardController extends Controller
         $data = [];
 
         if ($user->role === 'guru') {
+            $data['liveExams'] = ExamSession::query()
+                ->whereHas('quiz.course', fn ($course) => $course->where('teacher_id', $user->id))
+                ->where('status', 'in_progress')
+                ->whereNull('submitted_at')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->selectRaw('quiz_id, COUNT(*) as participants')
+                ->groupBy('quiz_id')
+                ->with('quiz.course')
+                ->get();
+
             // Data untuk Guru
             $data['total_courses'] = Course::where('teacher_id', $user->id)->count();
             $data['total_materials'] = Material::whereHas('course', function($q) use ($user) {
@@ -68,7 +79,10 @@ class DashboardController extends Controller
 
             // Submissions yang sudah diselesaikan siswa
             $studentSubmissions = Submission::where('user_id', $user->id)->get();
-            $data['completed_tasks_count'] = $studentSubmissions->count();
+            $visibleTasks = Quiz::whereIn('course_id', $courseIds)->where('is_visible', true);
+            $data['task_count'] = (clone $visibleTasks)->count();
+            $data['completed_tasks_count'] = (clone $visibleTasks)
+                ->whereIn('id', $studentSubmissions->pluck('quiz_id'))->count();
 
             $gradedSubmissions = $studentSubmissions->whereNotNull('score');
             $data['average_score'] = $gradedSubmissions->count() > 0 
@@ -76,8 +90,7 @@ class DashboardController extends Controller
                 : null;
 
             // Kuis / Tugas aktif yang belum dikerjakan oleh siswa
-            $data['pending_tasks'] = Quiz::whereIn('course_id', $courseIds)
-                ->where('is_visible', true)
+            $data['pending_tasks'] = $visibleTasks
                 ->whereDoesntHave('submissions', function($q) use ($user) {
                     $q->where('user_id', $user->id);
                 })

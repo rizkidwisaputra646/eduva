@@ -54,7 +54,9 @@
                     @if(request('password_status')) <input type="hidden" name="password_status" value="{{ request('password_status') }}"> @endif
 
                     <div class="relative w-full sm:w-64">
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, NIM, NIP..." class="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                        <input type="hidden" name="sort" value="{{ $sort }}">
+                        <input type="hidden" name="direction" value="{{ $direction }}">
+                        <input type="search" aria-label="Cari pengguna" name="search" value="{{ request('search') }}" placeholder="Cari nama, NIM, NIP..." class="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
                         <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </div>
 
@@ -70,16 +72,19 @@
 
         <!-- Tabel Pengguna -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Daftar pengguna">
+                <table class="w-full min-w-[960px] text-left border-collapse text-sm">
                     <thead>
                         <tr class="bg-gray-50/75 border-b border-gray-100 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            <th class="py-3.5 px-4">Pengguna</th>
-                            <th class="py-3.5 px-4">Nomor Identitas (NIM/NIP)</th>
-                            <th class="py-3.5 px-4">Peran</th>
-                            <th class="py-3.5 px-4">Status Akun</th>
-                            <th class="py-3.5 px-4">Status Password</th>
-                            <th class="py-3.5 px-4">Terdaftar</th>
+                            @foreach(['name' => 'Pengguna', 'identity_number' => 'Nomor Identitas (NIM/NIP)', 'role' => 'Peran', 'is_active' => 'Status Akun', 'must_change_password' => 'Status Password', 'created_at' => 'Terdaftar'] as $field => $label)
+                                @php($selected = $sort === $field)
+                                <th scope="col" class="py-3 px-4" aria-sort="{{ $selected ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                    <a class="inline-flex items-center gap-2 hover:text-primary" href="{{ request()->fullUrlWithQuery(['sort' => $field, 'direction' => $selected && $direction === 'asc' ? 'desc' : 'asc', 'page' => null]) }}">
+                                        {{ $label }}
+                                        <i aria-hidden="true" data-lucide="{{ $selected ? ($direction === 'asc' ? 'arrow-up' : 'arrow-down') : 'arrow-up-down' }}" class="size-3.5 shrink-0"></i>
+                                    </a>
+                                </th>
+                            @endforeach
                             <th class="py-3.5 px-4 text-right">Tindakan</th>
                         </tr>
                     </thead>

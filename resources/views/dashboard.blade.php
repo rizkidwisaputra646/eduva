@@ -59,6 +59,15 @@
         @endphp
 
         @if($role === 'siswa')
+            @if($task_count)
+                <section class="eduva-card p-5">
+                    <div class="flex justify-between gap-3 text-sm mb-3">
+                        <h3 class="font-semibold">Progres tugas dan kuis</h3>
+                        <span class="tabular-nums text-gray-600">{{ $completed_tasks_count }} dari {{ $task_count }} dikumpulkan</span>
+                    </div>
+                    <progress aria-label="Progres pengumpulan" class="block w-full h-2 accent-primary" value="{{ $completed_tasks_count }}" max="{{ $task_count }}"></progress>
+                </section>
+            @endif
             <!-- ================= DASHBOARD SISWA ================= -->
             <!-- Metrik Statistik Riil -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -104,7 +113,7 @@
                                 <p class="text-xs text-gray-500">Daftar aktivitas yang belum Anda selesaikan.</p>
                             </div>
                             <span class="text-xs font-bold px-2 py-0.5 rounded-full {{ count($pending_tasks ?? []) > 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
-                                {{ count($pending_tasks ?? []) }} Pending
+                                {{ $task_count - $completed_tasks_count }} belum dikumpulkan
                             </span>
                         </div>
 
@@ -234,6 +243,17 @@
             </div>
 
         @elseif($role === 'guru')
+            @if($liveExams->isNotEmpty())
+                <section class="eduva-card p-5">
+                    <h3 class="font-bold mb-2">Ujian berlangsung</h3>
+                    @foreach($liveExams as $exam)
+                        <a href="{{ route('exam.monitoring', $exam->quiz_id) }}" class="flex flex-wrap items-center justify-between gap-2 py-3 border-t border-gray-100 hover:text-primary text-sm">
+                            <span>{{ $exam->quiz->course->title }} &middot; {{ $exam->quiz->title }}</span>
+                            <span class="text-emerald-700 bg-emerald-50 rounded-lg px-3 py-1">{{ $exam->participants }} peserta &middot; Pantau</span>
+                        </a>
+                    @endforeach
+                </section>
+            @endif
             <!-- ================= DASHBOARD GURU ================= -->
             <!-- Metrik Statistik Guru -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">

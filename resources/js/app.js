@@ -31,4 +31,38 @@ Alpine.store('theme', {
 
 window.Alpine = Alpine;
 
+Alpine.data('workspace', () => ({
+    sidebarOpen: false,
+    compact: false,
+    query: '',
+    menus: [],
+    init() {
+        try { this.compact = localStorage.getItem('eduva-compact') === 'true'; } catch {}
+        this.menus = Array.from(this.$refs.navigation.querySelectorAll('.sidebar-links a'), link => {
+            const label = link.textContent.trim();
+            link.title = label;
+            return { label, url: link.href };
+        });
+    },
+    toggleWidth() {
+        this.compact = !this.compact;
+        try { localStorage.setItem('eduva-compact', this.compact); } catch {}
+    },
+    get matches() {
+        return this.menus.filter(item => item.label.toLowerCase().includes(this.query.trim().toLowerCase()));
+    },
+    openSearch() {
+        this.query = '';
+        this.$refs.search.showModal();
+        this.$refs.query.focus();
+    },
+    shortcut(event) {
+        if (event.key === 'Escape' && !this.$refs.search.open) this.sidebarOpen = false;
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            this.openSearch();
+        }
+    },
+}));
+
 Alpine.start();

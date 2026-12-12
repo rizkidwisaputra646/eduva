@@ -107,9 +107,13 @@
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                 <div>
                     <span class="text-xs font-semibold tracking-wider uppercase text-stone-300">Ringkasan Pertumbuhan 30 Hari Terakhir</span>
-                    <h2 class="text-xl font-bold mt-1 text-white">Ekosistem Eduva Berjalan Stabil</h2>
+                    <h2 class="text-xl font-bold mt-1 text-white">{{ $newUsersThisMonth }} pengguna baru &middot; {{ $newCoursesThisMonth }} kelas baru</h2>
                     <p class="text-sm text-slate-300 mt-1 max-w-xl">
-                        Total pendaftaran akun baru mencapai {{ $newUsersThisMonth }} pengguna dengan pembentukan {{ $newCoursesThisMonth }} kelas pembelajaran baru oleh tenaga pendidik.
+                        @if($mustChangePasswordUsers)
+                            <a class="underline underline-offset-4 hover:text-white" href="{{ route('admin.users.index', ['password_status' => 'default']) }}">Tinjau {{ $mustChangePasswordUsers }} akun yang perlu mengganti password</a>
+                        @else
+                            Tidak ada akun yang wajib mengganti password.
+                        @endif
                     </p>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 border-t lg:border-t-0 lg:border-l border-slate-700/60 pt-4 lg:pt-0 lg:pl-6">

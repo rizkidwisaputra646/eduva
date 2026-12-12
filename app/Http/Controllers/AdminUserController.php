@@ -57,7 +57,12 @@ class AdminUserController extends Controller
             });
         }
 
-        $users = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
+        $sort = $request->query('sort');
+        if (!in_array($sort, ['name', 'identity_number', 'role', 'is_active', 'must_change_password', 'created_at'], true)) {
+            $sort = 'created_at';
+        }
+        $direction = $request->query('direction') === 'asc' ? 'asc' : 'desc';
+        $users = $query->orderBy($sort, $direction)->orderBy('id')->paginate(15)->withQueryString();
 
         // Counter untuk Tabs
         $counts = [
@@ -68,7 +73,7 @@ class AdminUserController extends Controller
             'default_password' => User::where('must_change_password', true)->count(),
         ];
 
-        return view('admin.users.index', compact('users', 'counts', 'role', 'status', 'search'));
+        return view('admin.users.index', compact('users', 'counts', 'role', 'status', 'search', 'sort', 'direction'));
     }
 
     public function store(Request $request)
