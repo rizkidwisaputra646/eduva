@@ -25,7 +25,7 @@
         <dialog id="guard-block" class="m-auto rounded-2xl bg-white text-gray-900 p-6 max-w-md backdrop:bg-black/70" oncancel="event.preventDefault()">
             <h2 class="text-lg font-bold">Pengerjaan dijeda</h2>
             <p class="my-4" id="guard-help"></p>
-            <a href="{{ route('guard.download') }}" class="block text-primary underline mb-3">Unduh ulang EDUVA Guard 1.1</a>
+            <a href="{{ route('guard.download') }}" class="block text-primary underline mb-3">Unduh ulang EDUVA Guard 1.2</a>
             <button type="button" class="eduva-btn-primary" onclick="document.documentElement.requestFullscreen()">Kembali ke layar penuh</button>
         </dialog>
         <style>.guard-paused [data-exam-work] { visibility: hidden; pointer-events: none; }</style>

@@ -1,6 +1,6 @@
 # EDUVA Guard untuk Chrome desktop
 
-Ekstensi Manifest V3 versi 1.1 ini digunakan bersama aplikasi Laravel di repositori yang sama.
+Ekstensi Manifest V3 versi 1.2 ini digunakan bersama aplikasi Laravel di repositori yang sama.
 Versi pengembangan memakai Chrome 116 atau lebih baru dan pemasangan manual.
 Gunakan HTTPS pada server sekolah. Untuk pengembangan lokal, jalankan EDUVA di
 http://127.0.0.1:8000. Aktifkan ekstensi ZIP PHP dan cache Laravel persisten
@@ -12,11 +12,15 @@ yang dibagi oleh semua proses aplikasi.
    atau buka /guard/download setelah login. ZIP disesuaikan dengan alamat situs.
 2. Ekstrak ke folder tetap. Buka chrome://extensions dan aktifkan Mode developer.
 3. Pilih Load unpacked dan pilih folder yang berisi manifest.json.
-4. Muat ulang halaman ujian, buka popup EDUVA Guard dan setujui izin tab.
+4. Muat ulang halaman ujian, buka popup EDUVA Guard, tekan tombol daya dan
+   setujui izin tab. Merah berarti putus, kuning menunggu verifikasi,
+   hijau berarti server sudah mengonfirmasi koneksi. Tekan lagi untuk berhenti.
 5. Tunggu status terhubung, setujui aturan dan mulai dalam layar penuh.
 6. Untuk pembaruan, unduh ulang dari situs yang sama, ekstrak ke folder yang
    sama dan tekan Reload di chrome://extensions. Jika alamat server berubah,
-   unduh ulang dari alamat yang baru.
+   unduh ulang dari alamat yang baru. Untuk server lokal, localhost dan
+   127.0.0.1 dapat memakai ZIP yang sama selama port dan protokolnya sama.
+   Tetap gunakan satu alamat selama ujian karena sesi login terpisah.
 
 ## Pengawasan dan batas
 

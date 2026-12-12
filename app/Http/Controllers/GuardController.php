@@ -66,15 +66,17 @@ class GuardController extends Controller
         abort_unless($request->isSecure() || in_array($request->getHost(), ['localhost', '127.0.0.1'], true), 403, 'Gunakan HTTPS.');
         $dir = base_path('extensions/eduva-guard/');
         $manifest = json_decode(file_get_contents($dir.'manifest.json'), true, flags: JSON_THROW_ON_ERROR);
-        $host = $request->getScheme().'://'.$request->getHost();
-        $manifest['externally_connectable']['matches'] = [$host.'/*'];
-        $manifest['host_permissions'] = [$host.'/*'];
-        $manifest['content_scripts'][0]['matches'] = [$host.'/kuis/*/kerjakan'];
+        $hosts = in_array($request->getHost(), ['localhost', '127.0.0.1'], true)
+            ? ['localhost', '127.0.0.1'] : [$request->getHost()];
+        $patterns = fn ($path) => array_map(fn ($host) => $request->getScheme().'://'.$host.$path, $hosts);
+        $manifest['externally_connectable']['matches'] = $patterns('/*');
+        $manifest['host_permissions'] = $patterns('/*');
+        $manifest['content_scripts'][0]['matches'] = $patterns('/kuis/*/kerjakan');
         $file = tempnam(sys_get_temp_dir(), 'guard');
         $zip = new ZipArchive;
         abort_unless($zip->open($file, ZipArchive::OVERWRITE) === true, 500);
         $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
-        foreach (['bridge.js', 'worker.js', 'popup.html', 'popup.js'] as $name) {
+        foreach (['sites.js', 'bridge.js', 'worker.js', 'popup.html', 'popup.js'] as $name) {
             $zip->addFromString($name, str_replace('http://127.0.0.1:8000', $origin, file_get_contents($dir.$name)));
         }
         abort_unless($zip->close(), 500);

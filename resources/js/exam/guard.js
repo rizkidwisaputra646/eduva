@@ -28,7 +28,7 @@ export function connectGuard() {
         }
         document.querySelector('#guard-help').textContent = (ready
             ? 'Aktifkan layar penuh untuk melanjutkan.'
-            : 'Hubungkan EDUVA Guard versi 1.1 dari ikon Chrome. Jika dihapus, pasang kembali dan muat ulang halaman ini.')
+            : 'Hubungkan EDUVA Guard versi 1.2 dari ikon Chrome. Jika dihapus, pasang kembali dan muat ulang halaman ini.')
             + (running ? ' Timer ujian tetap berjalan.' : '');
         dialog.querySelector('button').hidden = !ready;
         if (!dialog.open) dialog.showModal();
