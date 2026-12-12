@@ -219,9 +219,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/kuis/{quiz}/submit', [\App\Http\Controllers\QuizController::class, 'submit'])->name('kuis.submit');
     Route::get('/kuis/{quiz}/soal/{index}', [\App\Http\Controllers\QuizController::class, 'questionPage'])->whereNumber('index')->name('kuis.question');
     // AI Tutor
+    Route::get('/belajar-ai', [\App\Http\Controllers\StudyController::class, 'index'])->name('study.index');
+    Route::post('/belajar-ai', [\App\Http\Controllers\StudyController::class, 'generate'])->middleware('throttle:8,1')->name('study.generate');
+
     Route::get('/ai-tutor', [\App\Http\Controllers\AiTutorController::class, 'index'])->name('ai-tutor.index');
     Route::get('/ai-tutor/courses/{courseId}/meetings', [\App\Http\Controllers\AiTutorController::class, 'getCourseMeetings'])->name('ai-tutor.courses.meetings');
-    Route::post('/ai-tutor/chat', [\App\Http\Controllers\AiTutorController::class, 'sendMessage'])->name('ai-tutor.chat');
+    Route::post('/ai-tutor/chat', [\App\Http\Controllers\AiTutorController::class, 'sendMessage'])->middleware('throttle:10,1')->name('ai-tutor.chat');
     Route::get('/ai-tutor/new', [\App\Http\Controllers\AiTutorController::class, 'newConversation'])->name('ai-tutor.new');
     Route::put('/ai-tutor/conversations/{conversation}', [\App\Http\Controllers\AiTutorController::class, 'renameConversation'])->name('ai-tutor.rename');
     Route::delete('/ai-tutor/conversations/{conversation}', [\App\Http\Controllers\AiTutorController::class, 'deleteConversation'])->name('ai-tutor.delete');

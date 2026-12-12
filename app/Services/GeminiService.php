@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -155,11 +157,18 @@ class GeminiService
         array $generationConfig,
         int $timeoutSeconds = 30
     ): array {
+        if ($userId = auth()->id()) {
+            $limit = "gemini:user:$userId";
+            if (RateLimiter::increment($limit, 3600) > 40) {
+                return ['success' => false, 'content' => '', 'error' => 'Batas 40 permintaan AI per jam tercapai. Coba lagi nanti.'];
+            }
+        }
+
         $modelsToTry = array_unique(array_merge([$this->primaryModel], $this->fallbackModels));
         $lastError = 'Gagal menghubungi server AI.';
 
         foreach ($modelsToTry as $model) {
-            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . urlencode($this->apiKey);
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
             $payload = [
                 'systemInstruction' => [
@@ -173,10 +182,16 @@ class GeminiService
 
             try {
                 $response = Http::timeout($timeoutSeconds)
-                    ->withHeaders(['Content-Type' => 'application/json'])
+                    ->connectTimeout(8)
+                    ->withOptions(PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')
+                        ? ['curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]] : [])
+                    ->withHeaders(['x-goog-api-key' => $this->apiKey])
                     ->post($url, $payload);
 
                 if ($response->successful()) {
+                    $usageKey = 'gemini:tokens:'.now()->toDateString();
+                    Cache::add($usageKey, 0, now()->addDays(2));
+                    Cache::increment($usageKey, (int) $response->json('usageMetadata.totalTokenCount', 0));
                     $candidate = $response->json('candidates.0');
                     $parts = $candidate['content']['parts'] ?? [];
                     
@@ -210,12 +225,9 @@ class GeminiService
                 }
 
                 $status = $response->status();
-                $errBody = $response->json();
-                $message = $errBody['error']['message'] ?? $response->body();
+                Log::warning("Gemini API failed: $model HTTP $status");
 
-                Log::warning("Gemini API call failed with model {$model}: HTTP {$status} - {$message}");
-
-                if ($status === 404 && str_contains($message, 'is no longer available')) {
+                if ($status === 404) {
                     $lastError = "Model {$model} tidak tersedia, mencoba model alternatif...";
                     continue;
                 }
@@ -228,13 +240,18 @@ class GeminiService
                     ];
                 }
 
-                $lastError = "Google AI API ({$status}): " . ($errBody['error']['message'] ?? 'Terjadi kesalahan pada layanan AI.');
+                $lastError = 'Layanan AI tidak dapat memproses permintaan. Coba lagi nanti.';
+                if ($status < 500) {
+                    break;
+                }
             } catch (\Illuminate\Http\Client\ConnectionException $e) {
-                Log::error("Gemini API Connection Timeout with model {$model}: " . $e->getMessage());
+                Log::error("Gemini API Connection Timeout with model {$model}");
                 $lastError = 'Koneksi ke server AI timeout / gangguan jaringan. Silakan periksa koneksi internet Anda dan coba lagi.';
+                break;
             } catch (\Throwable $e) {
-                Log::error("Gemini API Exception with model {$model}: " . $e->getMessage());
-                $lastError = 'Terjadi kesalahan sistem saat memproses pesan: ' . $e->getMessage();
+                Log::error("Gemini API Exception with model {$model}");
+                $lastError = 'Terjadi kesalahan sistem saat memproses pesan.';
+                break;
             }
         }
 

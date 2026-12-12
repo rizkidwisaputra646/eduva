@@ -40,6 +40,16 @@ class ExamSession extends Model
         'submitted_at' => 'datetime',
     ];
 
+    public static function blocksStudy(User $user): bool
+    {
+        return $user?->role === 'siswa' && self::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'in_progress')
+            ->whereNull('submitted_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->exists();
+    }
+
     public function quiz()
     {
         return $this->belongsTo(Quiz::class);
