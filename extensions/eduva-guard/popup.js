@@ -72,9 +72,26 @@ power.onclick = async () => {
       return;
     }
     if (!await tabMessage(tab.id,'probe')) {
-      error = 'Guard belum dimuat di tab ini. Muat ulang, lalu tekan daya lagi.';
-      reloadId = tab.id;
-      return;
+      if (!chrome.scripting?.executeScript) {
+        error = 'Versi lama masih aktif. Muat ulang EDUVA Guard di chrome://extensions, lalu buka ulang tab ujian.';
+        return;
+      }
+      // An already-open exam tab may predate the installation or update.
+      try {
+        await chrome.scripting.executeScript({
+          target: {tabId:tab.id},
+          files: ['sites.js', 'bridge.js']
+        });
+      } catch {
+        error = 'Periksa izin akses situs EDUVA di detail ekstensi Chrome, lalu muat ulang tab ujian.';
+        reloadId = tab.id;
+        return;
+      }
+      if (!await tabMessage(tab.id,'probe')) {
+        error = 'Halaman ujian belum siap. Muat ulang dan pastikan kamu masih login.';
+        reloadId = tab.id;
+        return;
+      }
     }
     if (!await tabMessage(tab.id,'enable')) error = 'Tidak bisa menghubungkan tab. Coba muat ulang halaman ujian.';
   } catch {

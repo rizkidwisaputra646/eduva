@@ -1,4 +1,5 @@
-if (guardOrigins.has(location.origin) && document.querySelector('[data-guard]')) {
+if (!globalThis.eduvaGuardLoaded && guardOrigins.has(location.origin) && document.querySelector('[data-guard]')) {
+  globalThis.eduvaGuardLoaded = true;
   const send = msg => chrome.runtime.sendMessage(msg);
   let busy = false;
   async function pulse(domain) {
