@@ -449,7 +449,7 @@
                                                     @endif
                                                 @endif
 
-                                                @if($item->activity_type === 'quiz' && $item->detect_tab_switch)
+                                                @if($item->activity_type === 'quiz' && (config('exam.guard') || $item->detect_tab_switch))
                                                     <span>•</span>
                                                     <span class="text-amber-700 font-medium">Anti-Cheat Aktif</span>
                                                 @endif
@@ -729,7 +729,7 @@
                                                 <div>Batas Pengerjaan: <strong class="text-rose-600">{{ $item->deadline->format('d M Y, H:i') }} WIB</strong></div>
                                             @endif
                                         </div>
-                                        @if($item->detect_tab_switch)
+                                        @if((config('exam.guard') || $item->detect_tab_switch))
                                             <div class="p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg text-[11px] text-amber-800 flex items-center gap-1.5">
                                                 <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                                                 <span>Ujian ini dilengkapi pengawasan pindah tab otomatis.</span>
@@ -948,15 +948,7 @@
                                                     <input type="datetime-local" name="deadline" value="{{ $item->deadline ? $item->deadline->format('Y-m-d\TH:i') : '' }}" class="w-full rounded-lg border-gray-300 focus:border-primary text-xs">
                                                 </div>
                                                 @if($item->activity_type === 'quiz')
-                                                <div class="p-3 bg-amber-50/70 rounded-xl border border-amber-200">
-                                                    <label class="flex items-start gap-2.5 cursor-pointer">
-                                                        <input type="checkbox" name="detect_tab_switch" value="1" {{ $item->detect_tab_switch ? 'checked' : '' }} class="mt-0.5 rounded border-gray-300 text-primary focus:ring-primary h-4 w-4">
-                                                        <div>
-                                                            <span class="block font-bold text-gray-900 text-xs">Deteksi Pindah Tab (Anti-Cheating)</span>
-                                                            <span class="block text-[11px] text-gray-600 mt-0.5 leading-relaxed">Catat riwayat dan waktu siswa berpindah tab browser saat ujian.</span>
-                                                        </div>
-                                                    </label>
-                                                </div>
+            <p class="eduva-card p-4 text-sm">EDUVA Guard wajib di Chrome desktop. Layar penuh dan pembatasan clipboard aktif. Tiga pelanggaran mengunci ujian sampai guru meninjau.</p>
                                                 @endif
                                             </div>
                                             <div class="mt-6 flex justify-end gap-2.5 pt-3 border-t border-gray-100 text-xs">
@@ -1575,45 +1567,7 @@
                         </div>
                         <p x-show="activityType === 'quiz' && errors.quiz_range" x-cloak class="text-xs text-rose-700 font-medium" x-text="errors.quiz_range"></p>
 
-                        <!-- Anti-Cheat Checkbox -->
-                        <div class="p-3.5 bg-slate-50 rounded-xl border border-gray-200">
-                            <label class="flex items-start gap-3 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    name="detect_tab_switch"
-                                    value="1"
-                                    x-model="detectTabSwitch"
-                                    :disabled="activityType !== 'quiz'"
-                                    class="mt-0.5 rounded border-gray-200 text-primary focus:ring-primary h-4 w-4"
-                                >
-                                <div>
-                                    <span class="block font-semibold text-slate-900 text-xs">Aktifkan Deteksi Pindah Tab (Anti-Cheating)</span>
-                                    <span class="block text-[11px] text-gray-500 mt-0.5 leading-relaxed">
-                                        Memantau dan mencatat waktu apabila siswa berpindah tab atau meninggalkan halaman ujian.
-                                    </span>
-                                </div>
-                            </label>
-
-                            <div x-show="detectTabSwitch" x-cloak class="mt-3 pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Batas Maksimal Perpindahan Tab</label>
-                                    <input type="number" name="tab_switch_threshold" value="3" min="1" max="100" :disabled="activityType !== 'quiz' || !detectTabSwitch" class="eduva-input py-2 text-xs">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tindakan Saat Batas Tercapai</label>
-                                    <select name="threshold_action" :disabled="activityType !== 'quiz' || !detectTabSwitch" class="eduva-input py-2 text-xs">
-                                        <option value="warning">Peringatan — siswa tetap melanjutkan</option>
-                                        <option value="lock_exam">Kunci ujian — guru membuka akses</option>
-                                        <option value="auto_submit">Kumpulkan ujian secara otomatis</option>
-                                        <option value="close_exam">Tutup ujian — hentikan akses</option>
-                                    </select>
-                                </div>
-                                <label class="sm:col-span-2 inline-flex items-center gap-2 text-[11px] font-medium text-slate-700">
-                                    <input type="checkbox" name="allow_resume_after_threshold" value="1" :disabled="activityType !== 'quiz' || !detectTabSwitch" class="rounded text-primary border-slate-300">
-                                    Izinkan siswa kembali ke soal jika tindakan Tutup Ujian dipilih
-                                </label>
-                            </div>
-                        </div>
+            <p class="eduva-card p-4 text-sm">EDUVA Guard wajib di Chrome desktop. Layar penuh dan pembatasan clipboard aktif. Tiga pelanggaran mengunci ujian sampai guru meninjau.</p>
                     </div>
 
                     <!-- 5d. Pengaturan Tugas / Assignment -->

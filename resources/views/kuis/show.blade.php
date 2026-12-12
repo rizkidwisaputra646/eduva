@@ -39,7 +39,7 @@
 
         @php
             $mediaUploadUrl = route('quizzes.media.upload', $quiz->id);
-            $examPolicy = array_replace(\App\Services\ExamMonitoringService::policy($quiz), is_array($quiz->monitoring_policy) ? $quiz->monitoring_policy : []);
+            $examPolicy = \App\Services\ExamMonitoringService::policy($quiz);
             $thresholdAction = $examPolicy['threshold_action'] ?? ($examPolicy['auto_submit'] ? 'auto_submit' : 'warning');
         @endphp
 
@@ -47,7 +47,7 @@
             <div>
                 <div class="flex items-center flex-wrap gap-2 mb-1">
                     <h3 class="font-bold text-lg text-slate-900">Total Soal: {{ $quiz->questions->count() }}</h3>
-                    @if($quiz->detect_tab_switch)
+                    @if((config('exam.guard') || $quiz->detect_tab_switch))
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                         <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
                         Deteksi Pindah Tab: Aktif (Batas {{ $examPolicy['threshold'] ?? 3 }}x)
@@ -184,98 +184,7 @@
             </form>
         </div>
 
-        <!-- Pengaturan Exam Monitoring Per Ujian -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5" x-data="{
-            enabled: {{ $examPolicy['enabled'] ? 'true' : 'false' }},
-            threshold: {{ (int) ($examPolicy['threshold'] ?? 3) }},
-            action: '{{ $thresholdAction }}',
-            allowResume: {{ ($examPolicy['allow_resume_after_threshold'] ?? false) ? 'true' : 'false' }},
-            saving: false,
-            savedMsg: '',
-            errorMsg: '',
-            async savePolicy() {
-                this.saving = true;
-                this.savedMsg = '';
-                this.errorMsg = '';
-                try {
-                    const token = document.querySelector('meta[name=\'csrf-token\']')?.getAttribute('content') || '';
-                    const res = await fetch('{{ url('/guru/ujian/'.$quiz->id.'/monitoring/settings') }}', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-                        body: JSON.stringify({
-                            enabled: this.enabled,
-                            threshold: Number(this.threshold),
-                            auto_submit: this.action === 'auto_submit',
-                            allow_resume_after_threshold: this.allowResume,
-                            threshold_action: this.action,
-                            preset: 'custom'
-                        })
-                    });
-                    if (res.ok) {
-                        this.savedMsg = 'Pengaturan monitoring tersimpan.';
-                        setTimeout(() => this.savedMsg = '', 3000);
-                    } else {
-                        const data = await res.json();
-                        this.errorMsg = data.message || 'Pengaturan tidak dapat disimpan.';
-                    }
-                } catch (error) {
-                    this.errorMsg = error.message || 'Pengaturan tidak dapat disimpan.';
-                } finally {
-                    this.saving = false;
-                }
-            }
-        }">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="shield-check" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm text-slate-900">Pengaturan Exam Monitoring (Deteksi Perpindahan Tab)</h4>
-                        <p class="text-xs text-slate-500">Konfigurasi pengawasan browser dan tindakan otomatis saat batas perpindahan tab tercapai.</p>
-                    </div>
-                </div>
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input type="checkbox" x-model="enabled" class="w-4 h-4 rounded text-primary border-slate-300 focus:ring-primary/20">
-                    <span class="text-xs font-semibold text-slate-700" x-text="enabled ? 'Deteksi Aktif' : 'Deteksi Nonaktif'"></span>
-                </label>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end" x-show="enabled" x-cloak>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Maksimal Perpindahan Tab</label>
-                    <input type="number" x-model="threshold" min="1" max="20" class="eduva-input py-2 text-xs">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tindakan Saat Batas Tercapai</label>
-                    <select x-model="action" class="eduva-input py-2 text-xs">
-                        <option value="warning">Peringatan — siswa tetap melanjutkan</option>
-                        <option value="lock_exam">Kunci ujian — guru membuka akses</option>
-                        <option value="auto_submit">Kumpulkan ujian secara otomatis</option>
-                        <option value="close_exam">Tutup ujian — hentikan akses</option>
-                    </select>
-                </div>
-                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-                    <input type="checkbox" x-model="allowResume" :disabled="action !== 'close_exam'" class="w-4 h-4 rounded text-primary border-slate-300">
-                    Izinkan tombol Kembali ke Soal setelah ujian ditutup
-                </label>
-                <div class="flex items-center gap-3">
-                    <button type="button" @click="savePolicy()" :disabled="saving" class="eduva-btn-primary text-xs py-2 px-4">
-                        <span x-text="saving ? 'Menyimpan...' : 'Simpan Pengaturan'"></span>
-                    </button>
-                    <span x-show="savedMsg" x-text="savedMsg" class="text-xs font-semibold text-emerald-600"></span>
-                    <span x-show="errorMsg" x-text="errorMsg" class="text-xs font-semibold text-rose-600"></span>
-                </div>
-            </div>
-            <div class="mt-2 flex items-center gap-3" x-show="!enabled">
-                <button type="button" @click="savePolicy()" :disabled="saving" class="eduva-btn-secondary text-xs py-1.5 px-3">
-                    <span x-text="saving ? 'Menyimpan...' : 'Simpan Status Nonaktif'"></span>
-                </button>
-                <span x-show="savedMsg" x-text="savedMsg" class="text-xs font-semibold text-emerald-600"></span>
-                <span x-show="errorMsg" x-text="errorMsg" class="text-xs font-semibold text-rose-600"></span>
-            </div>
-        </div>
-
+            <p class="eduva-card p-4 text-sm">EDUVA Guard wajib di Chrome desktop. Layar penuh dan pembatasan clipboard aktif. Tiga pelanggaran mengunci ujian sampai guru meninjau.</p>
         <!-- Dua Metode Pembuatan Soal: Manual vs AI Question Generator -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Metode 1: Buat Soal Manual -->

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "EDUVA Guard",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAshvvuaXHbav0an/SNIo+hRA7fEEa7sMUBdWhrbSmil9RlaS5o/5hZrf+Uso+vkjlqi7xTnkygmEnFBklRWbdgf7NWTOnxdFXfM98OS0dHgpf4EL5ekPhSMjJfgLsMuv9EDxlHRhwAaxlKIesL9ZrlJHsfOUI+uWsWoHSFWTZmFrLgeUUjapDagbRYobvda+pHoLHwPl5itwWTHxqo7gUCJpcWqUyC8QiT2JEePolUI92jNzFZrl6Uw3//65gCk7GviLqytPYEog2sKk0+6UH6dQwzJLhDEeYdgTwnzuLeVuoIfeIFBpLv9l3MYKSgWbMbzb0fa5yxPWksW8F0/hkswIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage"
+  ],
+  "optional_permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1/kuis/*/kerjakan"
+      ],
+      "js": [
+        "bridge.js"
+      ]
+    }
+  ]
+}

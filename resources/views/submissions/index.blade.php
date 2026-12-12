@@ -11,7 +11,7 @@
                         Pengumpulan: {{ $quiz->title }}
                     </h2>
                     @if($quiz->type === 'quiz')
-                        @if($quiz->detect_tab_switch)
+                        @if((config('exam.guard') || $quiz->detect_tab_switch))
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
                             <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                             Deteksi Pindah Tab: Aktif
@@ -99,7 +99,7 @@
                                     </span>
                                 @endif
 
-                                @if($quiz->type === 'quiz' && $quiz->detect_tab_switch)
+                                @if($quiz->type === 'quiz' && (config('exam.guard') || $quiz->detect_tab_switch))
                                     @if($studentLogs->count() > 0)
                                     <button x-data @click="$dispatch('open-modal', 'logs-student-{{ $sub->user_id }}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 transition-colors shadow-2xs cursor-pointer" title="Klik untuk melihat catatan waktu pelanggaran">
                                         <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
@@ -214,7 +214,7 @@
                         </form>
                     </x-modal>
 
-                    @if($quiz->type === 'quiz' && $quiz->detect_tab_switch && $studentLogs->count() > 0)
+                    @if($quiz->type === 'quiz' && (config('exam.guard') || $quiz->detect_tab_switch) && $studentLogs->count() > 0)
                     <!-- Modal Riwayat Deteksi Pindah Tab -->
                     <x-modal name="logs-student-{{ $sub->user_id }}" focusable>
                         <div class="p-6">

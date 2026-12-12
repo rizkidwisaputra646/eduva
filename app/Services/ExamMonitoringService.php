@@ -12,7 +12,10 @@ class ExamMonitoringService
 {
     public static function policy(Quiz $quiz): array
     {
-        $stored = $quiz->monitoring_policy ?? [];
+        $stored = config('exam.guard') ? [
+            'enabled' => true, 'fullscreen' => true, 'fullscreen_fallback' => 'block',
+            'restrict_clipboard' => true, 'threshold_action' => 'lock_exam', 'preset' => 'guard',
+        ] : ($quiz->monitoring_policy ?? []);
         $policy = array_replace(['enabled' => (bool) $quiz->detect_tab_switch, 'fullscreen' => false, 'fullscreen_fallback' => 'allow', 'interactions' => true, 'restrict_clipboard' => false, 'threshold' => 3, 'threshold_action' => ! empty($stored['auto_submit']) ? 'auto_submit' : 'warning', 'allow_resume_after_threshold' => false, 'auto_submit' => false, 'block_concurrent' => true, 'tab_switch' => true, 'window_focus' => true, 'monitor_copy' => true, 'monitor_paste' => true, 'monitor_cut' => true, 'monitor_contextmenu' => true, 'monitor_shortcuts' => true, 'restrict_copy' => false, 'restrict_paste' => false, 'restrict_cut' => false, 'restrict_contextmenu' => false, 'warnings' => true, 'heartbeat' => true, 'live_monitoring' => true, 'require_seb' => false, 'preset' => 'custom'], $stored);
         if ($policy['threshold_action'] === 'flag_review') {
             $policy['threshold_action'] = 'warning';
@@ -40,6 +43,9 @@ class ExamMonitoringService
             ->latest('attempt_number')->latest('id')->first()
             ?? ExamSession::where('quiz_id', $quiz->id)->where('user_id', $u->id)->latest('attempt_number')->latest('id')->firstOrFail();
         $snapshot = $s->policy_snapshot === null ? self::policy($quiz) : array_replace(self::policy(new Quiz(['detect_tab_switch' => $quiz->detect_tab_switch])), $s->policy_snapshot);
+        if (config('exam.guard')) {
+            $snapshot = array_replace($snapshot, self::policy($quiz));
+        }
         if ($snapshot !== $s->policy_snapshot) {
             $s->forceFill(['policy_snapshot' => $snapshot])->save();
         }

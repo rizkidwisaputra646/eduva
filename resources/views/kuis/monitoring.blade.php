@@ -58,66 +58,8 @@
             </template>
         </div>
 
-        <!-- Kebijakan Pengawasan -->
-        <details class="bg-white p-5 border border-slate-200/80 rounded-2xl shadow-xs">
-            <summary class="font-bold text-sm text-slate-900 cursor-pointer flex flex-wrap items-center justify-between gap-2">
-                <span class="inline-flex min-w-0 items-center gap-2">
-                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-primary"></i>
-                    <span class="break-words">Konfigurasi Kebijakan Pengawasan (Untuk Sesi Baru)</span>
-                </span>
-                <span class="text-xs font-medium text-primary">Ubah Pengaturan</span>
-            </summary>
-            @php($policy = \App\Services\ExamMonitoringService::policy($quiz))
-            <form method="POST" action="{{ url('/guru/ujian/'.$quiz->id.'/monitoring/settings') }}" class="grid md:grid-cols-3 gap-4 mt-5 pt-4 border-t border-slate-100" x-data="{preset:'{{ $policy['preset'] }}'}">
-                @csrf
-                <label class="text-xs font-semibold text-slate-700">
-                    Preset
-                    <select class="eduva-input mt-1 py-2 text-xs" name="preset" x-model="preset" @change="if(preset!=='custom'){for(const el of $el.form.querySelectorAll('select[data-policy]')){const key=el.name;el.value=(['enabled','interactions','block_concurrent','tab_switch','window_focus','monitor_copy','monitor_paste','monitor_cut','monitor_contextmenu','monitor_shortcuts','warnings','heartbeat','live_monitoring'].includes(key)||(preset==='strict'&&key==='fullscreen'))?'1':'0';}}">
-                        <option value="standard">Standard</option>
-                        <option value="strict">Strict</option>
-                        <option value="custom">Custom</option>
-                    </select>
-                </label>
-
-                @foreach(['enabled'=>'Aktifkan monitoring','tab_switch'=>'Pantau perpindahan tab','window_focus'=>'Pantau fokus jendela','fullscreen'=>'Wajib fullscreen','interactions'=>'Pantau interaksi halaman','monitor_copy'=>'Catat copy','monitor_paste'=>'Catat paste','monitor_cut'=>'Catat cut','monitor_contextmenu'=>'Catat menu konteks','monitor_shortcuts'=>'Catat shortcut tertentu','restrict_copy'=>'Batasi copy','restrict_paste'=>'Batasi paste','restrict_cut'=>'Batasi cut','restrict_contextmenu'=>'Batasi menu konteks','restrict_clipboard'=>'Batasi seluruh clipboard/menu','heartbeat'=>'Pantau status koneksi (autosave tetap aktif)','live_monitoring'=>'Tampilkan monitoring selama ujian','warnings'=>'Peringatan siswa','block_concurrent'=>'Satu jendela aktif','allow_resume_after_threshold'=>'Izinkan lanjut setelah tindakan Tutup Ujian','require_seb'=>'Wajib Config Key SEB sekolah'] as $key=>$label)
-                <label class="text-xs font-semibold text-slate-700">
-                    {{ $label }}
-                    <select data-policy name="{{ $key }}" class="eduva-input mt-1 py-2 text-xs" @change="preset='custom'">
-                        <option value="0" @selected(!$policy[$key])>Tidak</option>
-                        <option value="1" @selected($policy[$key])>Ya</option>
-                    </select>
-                </label>
-                @endforeach
-
-                <label class="text-xs font-semibold text-slate-700">
-                    Ambang Insiden (Batas Perpindahan)
-                    <input class="eduva-input mt-1 py-2 text-xs" type="number" name="threshold" min="1" max="100" value="{{ $policy['threshold'] }}">
-                </label>
-
-                <label class="text-xs font-semibold text-slate-700">
-                    Tindakan Saat Batas Tercapai
-                    <select class="eduva-input mt-1 py-2 text-xs" name="threshold_action">
-                        <option value="warning" @selected(($policy['threshold_action'] ?? 'warning')==='warning')>Peringatan — siswa tetap melanjutkan</option>
-                        <option value="lock_exam" @selected(($policy['threshold_action'] ?? '')==='lock_exam')>Kunci ujian — guru membuka akses</option>
-                        <option value="auto_submit" @selected(($policy['threshold_action'] ?? '')==='auto_submit')>Kumpulkan otomatis</option>
-                        <option value="close_exam" @selected(($policy['threshold_action'] ?? '')==='close_exam')>Tutup ujian — hentikan akses</option>
-                    </select>
-                </label>
-
-                <label class="text-xs font-semibold text-slate-700">
-                    Fullscreen Tidak Didukung
-                    <select class="eduva-input mt-1 py-2 text-xs" name="fullscreen_fallback">
-                        <option value="allow" @selected($policy['fullscreen_fallback']==='allow')>Izinkan dengan pemberitahuan</option>
-                        <option value="block" @selected($policy['fullscreen_fallback']==='block')>Minta perangkat lain / akomodasi guru</option>
-                    </select>
-                </label>
-
-                <p class="text-xs text-slate-500 md:col-span-3">Peringatan membolehkan siswa melanjutkan; Kunci Ujian menunggu guru membuka akses; Tutup Ujian mengikuti izin melanjutkan di atas. Kebijakan baru berlaku untuk sesi baru.</p>
-                <div class="md:col-span-3">
-                    <button class="eduva-btn-primary text-xs py-2 px-5">Simpan Kebijakan</button>
-                </div>
-            </form>
-        </details>
+        @php($policy = \App\Services\ExamMonitoringService::policy($quiz))
+            <p class="eduva-card p-4 text-sm">EDUVA Guard wajib di Chrome desktop. Layar penuh dan pembatasan clipboard aktif. Tiga pelanggaran mengunci ujian sampai guru meninjau.</p>
 
         <!-- Filter & Pencarian -->
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -173,7 +115,7 @@
                             <button type="button" class="text-primary" @click="student=String(row.id);refresh(true)">Detail</button>
                             <button type="button" class="text-emerald-700" x-show="row.access_restriction && row.session_id" @click="actionRow=row;actionType='release';note=''">Buka Akses</button>
                             <button type="button" class="text-rose-600" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='end';note=''">Akhiri</button>
-                            <button type="button" class="text-slate-600" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='accommodation';note=''">Akomodasi</button>
+                            <span x-show="row.status==='in_progress'" class="text-xs font-semibold" :class="row.guard ? 'text-green-700' : 'text-amber-700'" x-text="row.guard ? 'Guard aktif' : 'Guard terputus'"></span>
                         </div>
                     </article>
                 </template>
@@ -218,7 +160,7 @@
                                 <button type="button" class="text-primary hover:underline font-semibold" @click="student=String(row.id);refresh(true)">Detail</button>
                                 <button type="button" class="text-emerald-700 hover:underline font-semibold" x-show="row.access_restriction && row.session_id" @click="actionRow=row;actionType='release';note=''">Buka Akses</button>
                                 <button type="button" class="text-rose-600 hover:underline font-semibold" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='end';note=''">Akhiri</button>
-                                <button type="button" class="text-slate-600 hover:underline font-semibold" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='accommodation';note=''">Akomodasi</button>
+                            <span x-show="row.status==='in_progress'" class="text-xs font-semibold" :class="row.guard ? 'text-green-700' : 'text-amber-700'" x-text="row.guard ? 'Guard aktif' : 'Guard terputus'"></span>
                             </td>
                         </tr>
                     </template>
@@ -253,7 +195,7 @@
                             </div>
                             <p class="mt-1 text-[11px] text-slate-500" x-show="event.exam_session" x-text="'Percobaan #' + event.exam_session.attempt_number + ' · Sesi #' + event.exam_session_id"></p>
                             <p class="mt-1 text-slate-700">
-                                <span class="font-semibold" x-text="event.event_type"></span> &bull;
+                                <span class="font-semibold" x-text="event.event_type === 'GUARD_DOMAIN' ? 'Domain aktif ? ' + event.event_metadata.domain : event.event_type"></span> &bull;
                                 <span x-text="event.counted ? 'Insiden dihitung' : 'Raw event / informasi'"></span> &bull;
                                 <span class="capitalize" x-text="event.severity"></span>
                             </p>

@@ -1,0 +1,47 @@
+# EDUVA Guard untuk Chrome desktop
+
+Ekstensi Manifest V3 ini digunakan bersama aplikasi Laravel di repositori yang sama.
+Versi pengembangan memakai Chrome 116 atau lebih baru dan pemasangan manual.
+Gunakan HTTPS pada server sekolah. Untuk pengembangan lokal, jalankan EDUVA di
+http://127.0.0.1:8000. Aktifkan ekstensi ZIP PHP dan cache Laravel persisten
+yang dibagi oleh semua proses aplikasi.
+
+## Pemasangan
+
+1. Masuk sebagai siswa di Chrome dan buka ujian. Unduh ZIP pada layar sambungan
+   atau buka /guard/download setelah login. ZIP disesuaikan dengan alamat situs.
+2. Ekstrak ke folder tetap. Buka chrome://extensions dan aktifkan Mode developer.
+3. Pilih Load unpacked dan pilih folder yang berisi manifest.json.
+4. Muat ulang halaman ujian, buka popup EDUVA Guard dan setujui izin tab.
+5. Tunggu status terhubung, setujui aturan dan mulai dalam layar penuh.
+6. Untuk pembaruan, unduh ulang dari situs yang sama, ekstrak ke folder yang
+   sama dan tekan Reload di chrome://extensions. Jika alamat server berubah,
+   unduh ulang dari alamat yang baru.
+
+## Pengawasan dan batas
+
+- Izin tabs memungkinkan Chrome menyediakan informasi tab. Guard hanya
+  mengirim hostname situs HTTP(S) aktif di luar origin EDUVA selama sesi
+  terhubung. Subdomain termasuk dalam hostname. Judul, path, parameter,
+  fragmen, halaman internal Chrome dan riwayat sebelum ujian tidak dikirim.
+- Popup dapat menghentikan pengawasan. Izin tab yang sudah diberikan tetap
+  tersimpan di Chrome sampai dicabut atau ekstensi dihapus.
+- Nama domain muncul sebagai GUARD_DOMAIN pada timeline dan laporan.
+  Entri ini tidak menambah hitungan pelanggaran. Guru meninjau konteksnya.
+- Tiga insiden yang dihitung mengunci sesi. Guru dapat membuka kembali akses.
+  Saat koneksi Guard hilang, timer tetap berjalan. Simpan draf tetap tersedia.
+  Setelah sekitar 14 detik halaman menjeda interaksi. Izin server untuk
+  memulai, memuat soal dan mengumpulkan kedaluwarsa setelah 16 detik.
+- Aktivitas di browser lain, profil lain, perangkat lain dan mode incognito
+  tidak dicakup. Jangan aktifkan ekstensi dalam mode incognito.
+- Pengecekan browser, asal ekstensi dan tantangan sekali pakai membantu
+  memeriksa koneksi. Ekstensi unpacked berada di bawah kendali pengguna.
+  Tidak ada jaminan keaslian perangkat atau kelengkapan log. Untuk pemakaian
+  institusi, gunakan perangkat terkelola dan tinjau kebijakan privasi sekolah.
+
+## Verifikasi
+
+Jalankan php artisan test --filter=GuardTest. Suite lama pada APP_ENV=testing
+tetap dapat menguji alur tanpa ekstensi. Untuk integrasi browser gunakan
+TEST_GUARD=true dan CACHE_STORE=database pada database pengujian terpisah.
+Di luar testing aturan Guard selalu aktif.

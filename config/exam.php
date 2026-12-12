@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'guard' => env('APP_ENV') !== 'testing' || env('TEST_GUARD', false),
     'sse_enabled' => (bool) env('EXAM_SSE_ENABLED', false),
     'heartbeat_seconds' => (int) env('EXAM_HEARTBEAT_SECONDS', 5),
     'uncertain_seconds' => (int) env('EXAM_UNCERTAIN_SECONDS', 10),

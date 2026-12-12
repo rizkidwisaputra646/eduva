@@ -155,6 +155,7 @@ class ExamMonitoringController extends Controller
 
     public function settings(Request $r, Quiz $quiz)
     {
+        abort_if(config('exam.guard'), 403, 'Pengawasan wajib untuk seluruh ujian.');
         $this->authorizeQuiz($r, $quiz);
         $rules = [
             'enabled' => 'required|boolean',
@@ -211,6 +212,7 @@ class ExamMonitoringController extends Controller
 
     public function accommodation(Request $r, Quiz $quiz, ExamSession $session)
     {
+        abort_if(config('exam.guard'), 403, 'EDUVA Guard wajib untuk seluruh peserta.');
         $this->authorizeQuiz($r, $quiz);
         abort_unless($session->quiz_id === $quiz->id, 404);
         $d = $r->validate(['note' => 'required|string|max:3000']);
@@ -236,12 +238,13 @@ class ExamMonitoringController extends Controller
         $totals = ExamLog::where('quiz_id', $quiz->id)->whereNotNull('exam_session_id')
             ->selectRaw("exam_session_id, SUM(CASE WHEN counted = 1 AND event_type IN ('WINDOW_BLUR','PAGE_HIDDEN') THEN 1 ELSE 0 END) as focus_count, SUM(CASE WHEN event_type = 'FULLSCREEN_EXIT' THEN 1 ELSE 0 END) as fullscreen_count, SUM(CASE WHEN event_type = 'SHORTCUT_ATTEMPT' THEN 1 ELSE 0 END) as shortcut_count, SUM(CASE WHEN event_type IN ('COPY','PASTE','CUT') THEN 1 ELSE 0 END) as clipboard_count, SUM(CASE WHEN event_type = 'CONNECTION_INTERRUPTION' THEN 1 ELSE 0 END) as offline_count")
             ->groupBy('exam_session_id')->get()->keyBy('exam_session_id');
-        $rows = $students->values()->map(function ($u) use ($sessions, $totals) {
+        $guards = \Illuminate\Support\Facades\Cache::many($sessions->map(fn ($s) => 'guard-live:'.$s->id)->values()->all());
+        $rows = $students->values()->map(function ($u) use ($sessions, $totals, $guards) {
             $s = $sessions->get($u->id);
             $age = $s?->last_heartbeat_at?->diffInSeconds(now());
             $t = $s ? $totals->get($s->id) : null;
 
-            return ['id' => $u->id, 'session_id' => $s?->id, 'attempt_number' => $s?->attempt_number, 'name' => $u->name, 'identity' => $u->identity_number, 'class' => $u->activeClass?->name ?? '-', 'status' => $s?->access_restriction ?? ($s?->status ?? 'not_started'), 'access_restriction' => $s?->access_restriction, 'focus' => $s?->focus_status, 'count' => $s?->violation_count ?? 0, 'risk' => $s?->risk_level ?? 'normal', 'last_activity' => $s?->last_heartbeat_at?->toIso8601String(), 'started_at' => $s?->started_at?->toIso8601String(), 'remaining_seconds' => $s?->remaining_seconds, 'reason' => $s?->completion_reason, 'focus_count' => (int) $t?->focus_count, 'fullscreen_count' => (int) $t?->fullscreen_count, 'shortcut_count' => (int) $t?->shortcut_count, 'clipboard_count' => (int) $t?->clipboard_count, 'offline_count' => (int) $t?->offline_count, 'connection' => $s?->submitted_at ? 'finished' : ($age === null ? 'unknown' : ($age > config('exam.offline_seconds') ? 'offline' : ($age > config('exam.uncertain_seconds') ? 'uncertain' : 'online')))];
+            return ['id' => $u->id, 'guard' => $s && ! $s->submitted_at && isset($guards['guard-live:'.$s->id]), 'session_id' => $s?->id, 'attempt_number' => $s?->attempt_number, 'name' => $u->name, 'identity' => $u->identity_number, 'class' => $u->activeClass?->name ?? '-', 'status' => $s?->access_restriction ?? ($s?->status ?? 'not_started'), 'access_restriction' => $s?->access_restriction, 'focus' => $s?->focus_status, 'count' => $s?->violation_count ?? 0, 'risk' => $s?->risk_level ?? 'normal', 'last_activity' => $s?->last_heartbeat_at?->toIso8601String(), 'started_at' => $s?->started_at?->toIso8601String(), 'remaining_seconds' => $s?->remaining_seconds, 'reason' => $s?->completion_reason, 'focus_count' => (int) $t?->focus_count, 'fullscreen_count' => (int) $t?->fullscreen_count, 'shortcut_count' => (int) $t?->shortcut_count, 'clipboard_count' => (int) $t?->clipboard_count, 'offline_count' => (int) $t?->offline_count, 'connection' => $s?->submitted_at ? 'finished' : ($age === null ? 'unknown' : ($age > config('exam.offline_seconds') ? 'offline' : ($age > config('exam.uncertain_seconds') ? 'uncertain' : 'online')))];
         });
         $deferred = $sessions->filter(fn ($s) => ! $s->submitted_at && ! ($s->policy_snapshot['live_monitoring'] ?? true))->pluck('id');
         $rows = $rows->map(function ($row) use ($sessions, $deferred) {
@@ -286,8 +289,8 @@ class ExamMonitoringController extends Controller
         if (in_array($r->query('format'), ['print', 'pdf'])) {
             return view('kuis.monitoring-report', compact('quiz', 'logs', 'reviews', 'sessions'));
         }
-        $headers = ['Ujian', 'Kelas', 'Siswa', 'Identitas', 'Percobaan', 'Attempt ID', 'Waktu server', 'Jenis kejadian', 'Insiden ID', 'Dihitung', 'Severity', 'Durasi ms', 'Review', 'Catatan guru'];
-        $rows = $logs->map(fn ($l) => [$quiz->title, $quiz->course->title, $l->user->name, $l->user->identity_number, $l->examSession?->attempt_number, $l->exam_session_id, $l->created_at->toIso8601String(), $l->event_type, $l->incident_id, $l->counted ? 'Ya' : 'Tidak', $l->severity, $l->duration_ms, $l->review_status, collect($reviews->get($l->id, []))->map(fn ($v) => $v->status.': '.$v->note)->implode(' | ')])->all();
+        $headers = ['Ujian', 'Kelas', 'Siswa', 'Identitas', 'Percobaan', 'Attempt ID', 'Waktu server', 'Jenis kejadian', 'Domain', 'Insiden ID', 'Dihitung', 'Severity', 'Durasi ms', 'Review', 'Catatan guru'];
+        $rows = $logs->map(fn ($l) => [$quiz->title, $quiz->course->title, $l->user->name, $l->user->identity_number, $l->examSession?->attempt_number, $l->exam_session_id, $l->created_at->toIso8601String(), $l->event_type, $l->event_metadata['domain'] ?? '', $l->incident_id, $l->counted ? 'Ya' : 'Tidak', $l->severity, $l->duration_ms, $l->review_status, collect($reviews->get($l->id, []))->map(fn ($v) => $v->status.': '.$v->note)->implode(' | ')])->all();
         if ($r->query('format') === 'xlsx') {
             $tmp = tempnam(sys_get_temp_dir(), 'exam_');
             abort_unless(app(ExcelService::class)->createXlsx($headers, $rows, $tmp), 500);

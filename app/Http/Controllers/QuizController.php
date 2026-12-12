@@ -70,7 +70,7 @@ class QuizController extends Controller
         }
         $duration = $duration > 0 ? $duration : null;
 
-        $detectTabSwitch = $request->boolean('detect_tab_switch');
+        $detectTabSwitch = config('exam.guard') ? $request->type === 'quiz' : $request->boolean('detect_tab_switch');
         $policy = null;
         if ($request->type === 'quiz') {
             $threshold = max(1, min(100, (int) $request->input('tab_switch_threshold', 3)));
@@ -78,7 +78,7 @@ class QuizController extends Controller
             if ($action === 'flag_review') {
                 $action = 'warning';
             }
-            $policy = array_replace(ExamMonitoringService::policy(new Quiz(['detect_tab_switch' => $detectTabSwitch])), [
+            $policy = config('exam.guard') ? ExamMonitoringService::policy(new Quiz) : array_replace(ExamMonitoringService::policy(new Quiz(['detect_tab_switch' => $detectTabSwitch])), [
                 'enabled' => $detectTabSwitch,
                 'threshold' => $threshold,
                 'threshold_action' => in_array($action, ['warning', 'lock_exam', 'auto_submit', 'close_exam'], true) ? $action : 'warning',
@@ -140,7 +140,7 @@ class QuizController extends Controller
             'title' => $request->title,
             'description' => HtmlSanitizer::sanitize($request->input('description')),
             'duration' => $duration,
-            'detect_tab_switch' => $request->boolean('detect_tab_switch'),
+            'detect_tab_switch' => config('exam.guard') ? $quiz->type === 'quiz' : $request->boolean('detect_tab_switch'),
             'start_time' => $this->localDateTimeToUtc($request->input('start_time')),
             'deadline' => $this->localDateTimeToUtc($request->input('deadline')),
         ]);
@@ -381,7 +381,10 @@ class QuizController extends Controller
     public function attempt(Quiz $quiz)
     {
         app(ExamMonitoringService::class)->eligible($quiz);
-        $existingPolicy = $quiz->examSessions()->where('user_id', auth()->id())->latest('attempt_number')->latest('id')->value('policy_snapshot');
+        if (! GuardController::ready($quiz)) {
+            return response()->view('kuis.guard', compact('quiz'))->header('Cache-Control', 'private, no-store');
+        }
+        $existingPolicy = config('exam.guard') ? null : $quiz->examSessions()->where('user_id', auth()->id())->latest('attempt_number')->latest('id')->value('policy_snapshot');
         app(ExamLockdownService::class)->verify(request(), is_string($existingPolicy) ? json_decode($existingPolicy, true) : ($existingPolicy ?? ExamMonitoringService::policy($quiz)));
         $userId = Auth::id();
         $settings = $quiz->effectiveAttemptSettings($userId);
@@ -421,6 +424,7 @@ class QuizController extends Controller
 
     public function questionPage(Request $request, Quiz $quiz, int $index, ExamMonitoringService $service)
     {
+        GuardController::enforce($quiz);
         $service->eligible($quiz);
         $session = $service->session($quiz);
         $service->active($session);
@@ -445,6 +449,7 @@ class QuizController extends Controller
 
     public function startSession(Quiz $quiz)
     {
+        GuardController::enforce($quiz);
         app(ExamMonitoringService::class)->eligible($quiz);
         app(ExamLockdownService::class)->verify(request(), ExamMonitoringService::policy($quiz));
         abort_unless(auth()->user()->role === 'siswa' && $quiz->course->students()->where('users.id', auth()->id())->exists(), 403);
@@ -593,6 +598,7 @@ class QuizController extends Controller
 
     public function submit(Request $request, Quiz $quiz)
     {
+        GuardController::enforce($quiz);
         app(ExamMonitoringService::class)->eligible($quiz);
         if (is_array($request->input('answers'))) {
             $request->merge(['answers' => array_map(fn ($v) => is_int($v) ? (string) $v : $v, $request->input('answers'))]);

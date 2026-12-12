@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 @php
-    $examPolicy = array_replace(\App\Services\ExamMonitoringService::policy($quiz), $examSession?->policy_snapshot ?? []);
+    $examPolicy = config('exam.guard') ? \App\Services\ExamMonitoringService::policy($quiz) : array_replace(\App\Services\ExamMonitoringService::policy($quiz), $examSession?->policy_snapshot ?? []);
     $draftAnswers = is_array($examSession?->draft_answers) ? $examSession->draft_answers : [];
     $initialFlagged = is_array($draftAnswers['_flagged'] ?? null) ? array_values($draftAnswers['_flagged']) : [];
     unset($draftAnswers['_flagged']);
@@ -20,8 +20,41 @@
 </head>
 <body class="font-sans antialiased bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 select-none min-h-screen flex flex-col" x-data="examApp()">
 
+    @if(config('exam.guard'))
+        <div data-guard="exam" id="guard-state" class="bg-primary text-white text-center p-2 text-sm" role="status">Menghubungkan EDUVA Guard...</div>
+        <dialog id="guard-block" class="m-auto rounded-2xl bg-white text-gray-900 p-6 max-w-md backdrop:bg-black/70" oncancel="event.preventDefault()">
+            <h2 class="text-lg font-bold">Pengerjaan dijeda</h2>
+            <p class="my-4" id="guard-help"></p>
+            <button type="button" class="eduva-btn-primary" onclick="document.documentElement.requestFullscreen()">Kembali ke layar penuh</button>
+        </dialog>
+        <script>
+            let lastGuard = 0, examFinished = false;
+            const guardDialog = document.getElementById('guard-block');
+            function updateGuard() {
+                if (examFinished) return;
+                const alive = Date.now() - lastGuard < 14000;
+                const running = !!document.querySelector('input[name=instance_id]');
+                const needsScreen = running && !document.fullscreenElement;
+                window.guardReady = alive;
+                document.getElementById('guard-state').textContent = alive ? 'EDUVA Guard terhubung' : 'Menunggu EDUVA Guard';
+                if (!alive || needsScreen) {
+                    document.getElementById('guard-help').textContent = (alive ? 'Aktifkan layar penuh untuk melanjutkan.' : 'Hubungkan EDUVA Guard dari ikon ekstensi Chrome. Jika perlu, muat ulang halaman ini.') + ' Timer sesi aktif tetap berjalan.';
+                    guardDialog.querySelector('button').hidden = !alive;
+                    if (!guardDialog.open) guardDialog.showModal();
+                } else guardDialog.close();
+            }
+            window.addEventListener('eduva-connected', () => { lastGuard = Date.now(); updateGuard(); });
+            window.addEventListener('eduva-finished', () => {
+                examFinished = true;
+                guardDialog.close();
+                document.getElementById('guard-state').textContent = 'Pengawasan selesai';
+            });
+            document.addEventListener('fullscreenchange', updateGuard);
+            setInterval(updateGuard, 1000);
+        </script>
+    @endif
     <!-- Topbar Banner Pengawasan -->
-    @if($quiz->detect_tab_switch)
+    @if((config('exam.guard') || $quiz->detect_tab_switch))
     <div class="bg-amber-800 text-white text-center py-2 px-4 text-xs font-semibold shadow-xs z-50 relative flex items-center justify-center gap-2">
         <i data-lucide="shield-alert" class="w-4 h-4 text-amber-100 shrink-0"></i>
         <span>MODE UJIAN TERPANTAU: Deteksi perpindahan tab aktif (Batas: {{ $examPolicy['threshold'] ?? 3 }}x). Meninggalkan halaman ujian akan dicatat otomatis.</span>
@@ -129,7 +162,7 @@
             @endif
 
             <p id="monitoring-notice" class="text-xs text-slate-600 my-4 text-left leading-relaxed">
-                Saat pengawasan aktif, EDUVA mencatat kehilangan fokus, perubahan visibilitas, fullscreen, dan interaksi sesuai aturan guru. Nama aplikasi lain, URL tab lain, isi clipboard, layar, serta aktivitas perangkat lain tidak direkam. Kehilangan koneksi bukan pelanggaran.
+                Saat pengawasan aktif, EDUVA mencatat kehilangan fokus, perubahan visibilitas, fullscreen, dan interaksi sesuai aturan guru. Guard mencatat domain aktif di Chrome selama ujian. Nama aplikasi lain, URL lengkap, isi clipboard, layar, serta aktivitas perangkat lain tidak direkam. Kehilangan koneksi bukan pelanggaran.
             </p>
             <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs text-slate-700 my-3 space-y-1">
                 <div><strong>Pengawasan:</strong> {{ $examPolicy['enabled'] ? 'Aktif' : 'Nonaktif' }} &bull; <strong>Fullscreen:</strong> {{ $examPolicy['fullscreen'] ? 'Diperlukan' : 'Opsional' }}</div>
@@ -198,7 +231,7 @@
                     </div>
 
                     <!-- Deteksi Tab Switch Badge -->
-                    @if($quiz->detect_tab_switch)
+                    @if((config('exam.guard') || $quiz->detect_tab_switch))
                     <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold"
                         :class="violationCount >= threshold ? 'bg-rose-50 border-rose-200 text-rose-700' : (violationCount >= Math.max(1, threshold - 1) ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-amber-50 border-amber-200 text-amber-800')">
                         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
@@ -431,7 +464,7 @@
                 accessRestriction: {{ Js::from($examSession?->access_restriction) }},
                 allowResumeAfterThreshold: {{ ($examPolicy['allow_resume_after_threshold'] ?? false) ? 'true' : 'false' }},
                 acknowledged: false,
-                detectTabSwitch: {{ $quiz->detect_tab_switch ? 'true' : 'false' }},
+                detectTabSwitch: {{ (config('exam.guard') || $quiz->detect_tab_switch) ? 'true' : 'false' }},
                 threshold: {{ (int) ($examPolicy['threshold'] ?? 3) }},
                 hasDuration: {{ ($settings['duration'] ?? null) && $settings['duration'] > 0 ? 'true' : 'false' }},
                 remainingSeconds: {{ $remainingSeconds >= 0 ? $remainingSeconds : 0 }},
@@ -624,10 +657,21 @@
                     }
                 },
 
-                startExam() {
+                async startExam() {
                     if (!this.acknowledged) return;
+                    @if(config('exam.guard'))
+                    if (!window.guardReady) {
+                        updateGuard();
+                        return;
+                    }
+                    @endif
                     @if($examPolicy['fullscreen'])
-                    document.documentElement.requestFullscreen?.().catch(() => {});
+                    try {
+                        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+                    } catch {
+                        alert('Izinkan layar penuh untuk memulai ujian.');
+                        return;
+                    }
                     @endif
                     this.starting = true;
                     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
@@ -652,6 +696,7 @@
                             }
                             this.attemptSessionId = data.session_id;
                             this.started = true;
+                            window.dispatchEvent(new Event('eduva-start'));
                             if (data.remaining_seconds >= 0) {
                                 this.remainingSeconds = data.remaining_seconds;
                             }
