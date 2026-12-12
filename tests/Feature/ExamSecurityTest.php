@@ -125,7 +125,13 @@ class ExamSecurityTest extends TestCase
         $this->actingAs($this->teacher)->postJson('/guru/ujian/'.$this->quiz->id.'/monitoring/release/'.$this->session->id, [
             'note' => 'Siswa sudah diverifikasi',
         ])->assertOk();
-        $this->assertNull($this->session->fresh()->access_restriction);
+        $fresh = $this->session->fresh();
+        $this->assertNull($fresh->access_restriction);
+        $this->assertSame(0, (int) $fresh->violation_count);
+        $this->assertSame('normal', $fresh->risk_level);
+        $this->assertNull($fresh->focus_lost_at);
+        $this->assertTrue($fresh->expires_at->equalTo($this->session->expires_at));
+        $this->assertDatabaseHas('exam_logs', ['exam_session_id' => $fresh->id, 'event_type' => 'PAGE_HIDDEN', 'counted' => true]);
         $this->assertDatabaseHas('exam_logs', ['exam_session_id' => $this->session->id, 'event_type' => 'TEACHER_RELEASE_RESTRICTION']);
     }
 

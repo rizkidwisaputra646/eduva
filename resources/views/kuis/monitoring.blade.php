@@ -184,9 +184,14 @@
                 </div>
             </template>
 
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" x-model="domainsOnly"> Hanya domain aktif
+            </label>
+            <p x-show="domainsOnly" class="text-xs text-gray-500">Guard hanya mencatat nama domain. Alamat halaman dan kata pencarian tidak disimpan.</p>
+            <p x-show="domainsOnly && !events.some(e => e.event_type === 'GUARD_DOMAIN')" class="text-sm">Tidak ada domain pada log yang dimuat.</p>
             <div class="divide-y divide-slate-100">
                 <template x-for="event in events" :key="event.id">
-                    <article class="py-3 flex justify-between gap-3 text-xs">
+                    <article x-show="!domainsOnly || event.event_type === 'GUARD_DOMAIN'" class="py-3 flex justify-between gap-3 text-xs">
                         <div class="min-w-0 break-words">
                             <div class="flex flex-wrap items-center gap-2">
                                 <strong class="text-slate-900" x-text="event.user.name"></strong>
@@ -195,10 +200,12 @@
                             </div>
                             <p class="mt-1 text-[11px] text-slate-500" x-show="event.exam_session" x-text="'Percobaan #' + event.exam_session.attempt_number + ' · Sesi #' + event.exam_session_id"></p>
                             <p class="mt-1 text-slate-700">
-                                <span class="font-semibold" x-text="event.event_type === 'GUARD_DOMAIN' ? 'Domain aktif ? ' + event.event_metadata.domain : event.event_type"></span> &bull;
+                                <span class="font-semibold" x-text="event.event_type === 'GUARD_DOMAIN' ? 'Domain aktif' : event.event_type === 'TEACHER_RELEASE_RESTRICTION' ? 'Akses dibuka kembali' : event.event_type"></span> &bull;
                                 <span x-text="event.counted ? 'Insiden dihitung' : 'Raw event / informasi'"></span> &bull;
                                 <span class="capitalize" x-text="event.severity"></span>
                             </p>
+                            <strong x-show="event.event_type === 'GUARD_DOMAIN'" class="block mt-2 text-sm text-primary break-all" x-text="event.event_metadata?.domain"></strong>
+                            <p x-show="event.event_type === 'TEACHER_RELEASE_RESTRICTION' && event.event_metadata?.previous_count != null" class="mt-1 text-slate-600" x-text="'Hitungan pelanggaran direset dari ' + event.event_metadata?.previous_count + ' ke 0'"></p>
                             <p class="text-slate-500 mt-0.5" x-show="event.duration_ms!==null">Durasi tidak aktif: <strong x-text="(event.duration_ms/1000).toFixed(1)"></strong> detik</p>
                             <template x-for="review in reviews.filter(r=>r.exam_log_id===event.id)" :key="review.id">
                                 <p class="text-xs text-slate-600 mt-1 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200"><strong x-text="review.teacher_name"></strong>: <span x-text="review.note"></span> (<span x-text="review.status"></span>)</p>
@@ -218,6 +225,7 @@
             <form @submit.prevent="selectedEvent?saveReview():confirmAction()" class="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 max-w-lg w-full space-y-4">
                 <h2 class="font-bold text-lg text-slate-900" x-text="selectedEvent?'Review Kejadian':actionType==='end'?'Konfirmasi Akhiri Ujian':actionType==='release'?'Buka Kembali Akses Ujian':'Akomodasi Siswa'"></h2>
                 <p class="text-xs text-slate-600" x-show="actionRow" x-text="actionType==='end'?'Jawaban yang tersimpan akan dikumpulkan. Tindakan dicatat di audit.':actionType==='release'?'Hapus pembatasan dan izinkan siswa melanjutkan sesi ini. Tindakan dicatat di audit.':'Monitoring dan pembatasan browser dinonaktifkan untuk siswa ini. Muat ulang halaman siswa setelah menyimpan.'"></p>
+                <p x-show="!selectedEvent && actionType==='release'" class="text-sm text-gray-600">Hitungan pelanggaran kembali ke 0. Jawaban, sisa waktu, dan riwayat kejadian tetap dipertahankan.</p>
                 <select x-show="selectedEvent" class="eduva-input py-2 text-xs" x-model="reviewStatus">
                     <option value="reviewed">Ditinjau</option>
                     <option value="dismissed">False positive / abaikan</option>

@@ -143,10 +143,18 @@ class ExamMonitoringController extends Controller
             $s = ExamSession::lockForUpdate()->findOrFail($session->id);
             abort_if($s->submitted_at || ! $s->access_restriction, 409);
             $restriction = $s->access_restriction;
-            $s->forceFill(['access_restriction' => null])->save();
+            $previousCount = (int) $s->violation_count;
+            $s->forceFill([
+                'access_restriction' => null,
+                'violation_count' => 0,
+                'risk_level' => 'normal',
+                'focus_status' => 'focused',
+                'focus_lost_at' => null,
+                'fullscreen_active' => false,
+            ])->save();
             $service->log($s, 'TEACHER_RELEASE_RESTRICTION', [
                 'severity' => 'warning',
-                'event_metadata' => ['teacher_id' => $r->user()->id, 'restriction' => $restriction, 'note' => $d['note']],
+                'event_metadata' => ['teacher_id' => $r->user()->id, 'restriction' => $restriction, 'previous_count' => $previousCount, 'note' => $d['note']],
             ]);
         });
 

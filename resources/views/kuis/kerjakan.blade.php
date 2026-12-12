@@ -401,6 +401,7 @@
             <p x-show="accessRestriction === 'locked' || !allowResumeAfterThreshold" class="mt-5 text-xs font-medium text-slate-600">
                 Akses dihentikan oleh kebijakan ujian. Hubungi guru untuk meminta peninjauan atau membuka kembali sesi.
             </p>
+            <button type="button" class="eduva-btn-primary mt-4" @click="location.reload()">Periksa akses kembali</button>
             <a href="{{ route('kelas.show', $quiz->course_id) }}" class="mt-4 inline-flex text-xs font-semibold text-primary hover:underline">Kembali ke kelas</a>
         </div>
     </div>
