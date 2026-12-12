@@ -15,7 +15,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans text-slate-900 dark:text-slate-100 antialiased bg-[#F8FAFC] dark:bg-slate-950 min-h-screen flex">
+<body class="font-sans text-slate-900 dark:text-slate-100 antialiased bg-slate-50 dark:bg-slate-950 min-h-screen flex">
 
     <!-- Left: Branding & Educational Visual (Hidden on mobile) -->
     <div class="hidden lg:flex lg:w-[46%] flex-col justify-between bg-slate-900 text-white p-12 relative overflow-hidden">
@@ -41,17 +41,17 @@
                 <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
                     <i data-lucide="shield-check" class="w-4 h-4 text-stone-300 mb-1.5"></i>
                     <p class="text-xs font-semibold">Ujian Terpantau</p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Autosave &amp; anti-cheat</p>
+                    <p class="text-[11px] text-slate-300 mt-0.5">Autosave &amp; anti-cheat</p>
                 </div>
                 <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
                     <i data-lucide="bot" class="w-4 h-4 text-primary-500 mb-1.5"></i>
                     <p class="text-xs font-semibold">AI Tutor</p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Pendamping materi kelas</p>
+                    <p class="text-[11px] text-slate-300 mt-0.5">Pendamping materi kelas</p>
                 </div>
             </div>
         </div>
 
-        <div class="relative z-10 text-xs text-slate-400">
+        <div class="relative z-10 text-xs text-slate-300">
             &copy; {{ date('Y') }} EDUVA LMS.
         </div>
     </div>

@@ -110,7 +110,7 @@
                     <p class="text-xs text-gray-500">
                         Total <strong>{{ $students->count() }}</strong> siswa terdaftar dalam sesi ini.
                     </p>
-                    <button type="submit" class="px-5 py-2.5 bg-primary hover:bg-[#357ebd] text-white font-semibold text-xs rounded-xl shadow-sm transition-all cursor-pointer">
+                    <button type="submit" class="px-5 py-2.5 bg-primary hover:bg-primary-hover text-white font-semibold text-xs rounded-xl shadow-sm transition-all cursor-pointer">
                         Simpan Perubahan Presensi
                     </button>
                 </div>

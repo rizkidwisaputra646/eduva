@@ -180,7 +180,7 @@
                                                     <button type="button" @click="$dispatch('close-modal', 'grade-modal-{{ $student->id }}')" class="px-3 py-1.5 bg-gray-100 text-gray-700 font-semibold rounded-lg">
                                                         Batal
                                                     </button>
-                                                    <button type="submit" class="px-3 py-1.5 bg-primary text-white font-semibold rounded-lg hover:bg-[#357ebd]">
+                                                    <button type="submit" class="px-3 py-1.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover">
                                                         Simpan Nilai
                                                     </button>
                                                 </div>

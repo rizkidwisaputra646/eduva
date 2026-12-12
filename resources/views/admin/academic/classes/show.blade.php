@@ -22,7 +22,7 @@
                 <button type="button" x-data @click="$dispatch('open-modal', 'edit-class-modal')" class="px-3.5 py-2 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors shadow-2xs">
                     Edit Kelas
                 </button>
-                <button type="button" x-data @click="$dispatch('open-modal', 'add-students-modal')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-[#357ebd] text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
+                <button type="button" x-data @click="$dispatch('open-modal', 'add-students-modal')" class="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
                     <span>Tambahkan Siswa</span>
                 </button>
@@ -143,7 +143,7 @@
                                                     <button type="button" @click="$dispatch('close-modal', 'move-student-modal-{{ $student->id }}')" class="px-3 py-1.5 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg">
                                                         Batal
                                                     </button>
-                                                    <button type="submit" class="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-[#357ebd]">
+                                                    <button type="submit" class="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover">
                                                         Konfirmasi Pindah
                                                     </button>
                                                 </div>
@@ -236,7 +236,7 @@
                 <button type="button" @click="$dispatch('close-modal', 'add-students-modal')" class="px-4 py-2 bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl hover:bg-gray-200 transition-colors">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-[#357ebd] transition-colors shadow-sm">
+                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-primary-hover transition-colors shadow-sm">
                     Simpan Penempatan Siswa
                 </button>
             </div>
@@ -308,7 +308,7 @@
                 <button type="button" @click="$dispatch('close-modal', 'edit-class-modal')" class="px-4 py-2 bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-[#357ebd]">
+                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-primary-hover">
                     Simpan Perubahan
                 </button>
             </div>

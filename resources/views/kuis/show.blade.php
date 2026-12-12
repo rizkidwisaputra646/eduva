@@ -21,13 +21,13 @@
             <a class="eduva-btn-secondary" href="{{ route('essays.review', $quiz) }}">Tinjau kemiripan esai</a>
         @endif
         @if(session('success'))
-            <div class="bg-[#E0F0E6] text-[#32865B] p-4 rounded-xl border border-[#C4E4CF] text-sm font-medium">
+            <div class="bg-emerald-50 text-emerald-700 p-4 rounded-xl border border-emerald-200 text-sm font-medium">
                 {{ session('success') }}
             </div>
         @endif
 
         @if(session('info'))
-            <div class="bg-[#DFEAF9] text-[#2E6C9E] p-4 rounded-xl border border-[#C3DAF5] text-sm font-medium">
+            <div class="bg-primary-50 text-primary-700 p-4 rounded-xl border border-primary-100 text-sm font-medium">
                 {{ session('info') }}
             </div>
         @endif
@@ -279,50 +279,50 @@
         <!-- Dua Metode Pembuatan Soal: Manual vs AI Question Generator -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Metode 1: Buat Soal Manual -->
-            <div class="bg-white rounded-xl border border-[#E5EAF0] p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-xs flex flex-col justify-between gap-4">
                 <div>
                     <div class="flex items-center gap-2.5 mb-1.5">
-                        <div class="w-8 h-8 rounded-lg bg-[#DFEAF9] text-[#438FCE] flex items-center justify-center shrink-0">
+                        <div class="w-8 h-8 rounded-lg bg-primary-50 text-primary flex items-center justify-center shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                         </div>
-                        <h4 class="font-bold text-sm text-[#263445]">Buat Soal Manual &amp; Template</h4>
+                        <h4 class="font-bold text-sm text-slate-900">Buat Soal Manual &amp; Template</h4>
                     </div>
-                    <p class="text-xs text-[#718096] leading-relaxed">
+                    <p class="text-xs text-gray-500 leading-relaxed">
                         Tambahkan soal pilihan ganda atau esai satu per satu, atau impor massal menggunakan template dokumen Word (.docx).
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                    <button x-data @click="$dispatch('open-modal', 'add-mcq')" class="px-3.5 py-2 bg-[#DFEAF9] text-[#2E6C9E] rounded-lg font-semibold text-xs hover:bg-[#C3DAF5]/70 transition-colors">
+                    <button x-data @click="$dispatch('open-modal', 'add-mcq')" class="px-3.5 py-2 bg-primary-50 text-primary-700 rounded-lg font-semibold text-xs hover:bg-primary-100/70 transition-colors">
                         + Pilihan Ganda
                     </button>
-                    <button x-data @click="$dispatch('open-modal', 'add-essay')" class="px-3.5 py-2 bg-[#438FCE] text-white rounded-lg font-semibold text-xs hover:bg-[#387EB8] transition-colors shadow-2xs">
+                    <button x-data @click="$dispatch('open-modal', 'add-essay')" class="px-3.5 py-2 bg-primary text-white rounded-lg font-semibold text-xs hover:bg-primary-hover transition-colors shadow-2xs">
                         + Esai
                     </button>
-                    <button x-data @click="$dispatch('open-modal', 'import-word-modal')" class="px-3.5 py-2 bg-[#E0F0E6] text-[#32865B] hover:bg-[#D4EBDC] border border-[#C4E4CF] rounded-lg font-semibold text-xs transition-colors inline-flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-[#32865B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <button x-data @click="$dispatch('open-modal', 'import-word-modal')" class="px-3.5 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg font-semibold text-xs transition-colors inline-flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                         Import Word (.docx)
                     </button>
                 </div>
             </div>
 
             <!-- Metode 2: AI Question Generator -->
-            <div class="bg-white rounded-xl border border-[#E5EAF0] p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-xs flex flex-col justify-between gap-4">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-1.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-lg bg-[#EEE5F8] text-[#895EB5] flex items-center justify-center shrink-0">
+                            <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                             </div>
-                            <h4 class="font-bold text-sm text-[#263445]">AI Question Generator</h4>
+                            <h4 class="font-bold text-sm text-slate-900">AI Question Generator</h4>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EEE5F8] text-[#895EB5] border border-[#DDCBEF]">Otomatis dari Dokumen</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">Otomatis dari Dokumen</span>
                     </div>
-                    <p class="text-xs text-[#718096] leading-relaxed">
+                    <p class="text-xs text-gray-500 leading-relaxed">
                         Unggah materi PDF, Word, PowerPoint, atau TXT agar AI menyusun soal pilihan ganda atau esai siap periksa &amp; edit.
                     </p>
                 </div>
                 <div class="flex items-center gap-2 pt-1">
-                    <a href="{{ route('quizzes.ai-generator.show', $quiz->id) }}" class="px-4 py-2 bg-[#895EB5] hover:bg-[#784FA3] text-white rounded-lg font-semibold text-xs transition-colors shadow-2xs inline-flex items-center gap-1.5">
+                    <a href="{{ route('quizzes.ai-generator.show', $quiz->id) }}" class="px-4 py-2 bg-purple-700 hover:bg-[#784FA3] text-white rounded-lg font-semibold text-xs transition-colors shadow-2xs inline-flex items-center gap-1.5">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                         <span>Buat Soal dengan AI</span>
                     </a>

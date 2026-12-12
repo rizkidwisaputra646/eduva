@@ -14,7 +14,7 @@
                 <a href="{{ route('teacher.academic.attendance.recap') }}" class="px-3.5 py-2.5 bg-white text-gray-700 text-xs font-semibold rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors shadow-2xs">
                     Rekapitulasi Lengkap
                 </a>
-                <a href="{{ route('teacher.academic.attendance.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-[#357ebd] text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
+                <a href="{{ route('teacher.academic.attendance.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                     <span>Buka Sesi Presensi</span>
                 </a>
@@ -99,7 +99,7 @@
                                 </td>
                                 <td class="py-3.5 px-4 text-right">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        <a href="{{ route('teacher.academic.attendance.edit', $att->id) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-[#357ebd] transition-colors shadow-2xs">
+                                        <a href="{{ route('teacher.academic.attendance.edit', $att->id) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover transition-colors shadow-2xs">
                                             <span>Input / Koreksi</span>
                                         </a>
                                     </div>

@@ -1,3 +1,25 @@
+// Separate ink from fill: badges need lighter text and darker surfaces at night.
+const families = {
+  info: ["blue","sky","cyan","teal"],
+  success: ["green","emerald"],
+  warning: ["amber","orange","yellow"],
+  danger: ["red","rose"],
+  note: ["purple","violet","indigo"],
+};
+const themed = name => 'rgb(var(--' + name + ') / <alpha-value>)';
+const neutralText = {
+  400: themed('muted-ink'), 500: themed('muted-ink'),
+  600: themed('secondary-ink'), 700: themed('strong-ink'),
+  800: 'var(--eduva-text-main)', 900: 'var(--eduva-text-main)',
+};
+function statusColors(roles) {
+  return Object.fromEntries(Object.entries(families).flatMap(([tone, colors]) =>
+    colors.map(color => [color, Object.fromEntries(Object.entries(roles).map(
+      ([shade, role]) => [shade, themed(tone + '-' + role)]
+    ))])
+  ));
+}
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
@@ -8,14 +30,33 @@ export default {
   ],
   theme: {
     extend: {
+      backgroundColor: {
+        ...statusColors({ 50: 'soft', 100: 'tint', 200: 'tint' }),
+        gray: { 50: themed('surface-soft'), 100: themed('surface-tint'), 200: themed('surface-tint') },
+        slate: { 50: themed('surface-soft'), 100: themed('surface-tint') },
+        primary: { 50: themed('brand-soft'), 100: themed('brand-soft') },
+      },
+      textColor: {
+        ...statusColors({ 500: 'ink', 600: 'ink', 700: 'ink', 800: 'ink', 900: 'ink', 950: 'ink' }),
+        gray: neutralText,
+        slate: neutralText,
+        primary: { DEFAULT: themed('primary-ink'), 700: themed('primary-ink'), hover: 'var(--eduva-text-main)', dark: 'var(--eduva-text-main)' },
+      },
+      borderColor: {
+        ...statusColors({ 100: 'line', 200: 'line', 300: 'line' }),
+        gray: { 100: themed('surface-line'), 200: themed('surface-line'), 300: themed('surface-line') },
+      },
       colors: {
+        gray: { 800: '#292a28', 900: '#20211f' },
+        emerald: { 600: '#087653', 700: '#065f46' },
+        amber: { 600: '#985508', 700: '#804308' },
         slate: {
-          50: '#f8f7f4', 100: '#f1f0ec', 200: '#e1e0da', 300: '#cccbc5',
+          50: '#f6f6f3', 100: '#f1f0ec', 200: '#e1e0da', 300: '#cccbc5',
           400: '#a5a59f', 500: '#71716c', 600: '#565653', 700: '#41413e',
-          800: '#333331', 900: '#252524', 950: '#191919',
+          800: '#363834', 900: '#292a28', 950: '#20211f',
         },
         // Konsep Warna Utama LMS Eduva - Modern Educational SaaS
-        page: '#F8F7F4',
+        page: '#F6F6F3',
         card: '#FFFFFF',
         'card-border': '#DFDFDA',
         border: '#DFDFDA',
@@ -25,17 +66,17 @@ export default {
         'text-secondary': '#65655F',
         'text-muted': '#65655F',
 
-        // Warna Utama & Aksen Eduva (Terakota)
+        // Warna Utama & Aksen Eduva (Grafit dan sage)
         primary: {
-          DEFAULT: '#924A2E',
-          hover: '#783C25',
-          dark: '#683320',
-          light: '#FAF0E8',
-          50: '#FAF0E8',
-          100: '#EFD7C6',
-          500: '#A85B38',
-          600: '#924A2E',
-          700: '#783C25',
+          DEFAULT: '#414c42',
+          hover: '#303a31',
+          dark: '#29342a',
+          light: '#edf0ea',
+          50: '#edf0ea',
+          100: '#dce3d8',
+          500: '#526153',
+          600: '#414c42',
+          700: '#303a31',
         },
         cyan: {
           50: '#ECFEFF',
@@ -71,7 +112,7 @@ export default {
 
         // Backward compatibility
         accent: '#06B6D4',
-        background: '#F8F7F4',
+        background: '#F6F6F3',
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],

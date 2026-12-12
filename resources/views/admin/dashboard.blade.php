@@ -114,15 +114,15 @@
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 border-t lg:border-t-0 lg:border-l border-slate-700/60 pt-4 lg:pt-0 lg:pl-6">
                     <div>
-                        <div class="text-xs text-slate-400 font-medium">Pengguna Baru / 30 Hari</div>
+                        <div class="text-xs text-slate-300 font-medium">Pengguna Baru / 30 Hari</div>
                         <div class="text-2xl font-bold text-white mt-0.5">+{{ $newUsersThisMonth }}</div>
                     </div>
                     <div>
-                        <div class="text-xs text-slate-400 font-medium">Kelas Baru / 30 Hari</div>
+                        <div class="text-xs text-slate-300 font-medium">Kelas Baru / 30 Hari</div>
                         <div class="text-2xl font-bold text-white mt-0.5">+{{ $newCoursesThisMonth }}</div>
                     </div>
                     <div>
-                        <div class="text-xs text-slate-400 font-medium">Rasio Rerata Siswa/Kelas</div>
+                        <div class="text-xs text-slate-300 font-medium">Rasio Rerata Siswa/Kelas</div>
                         <div class="text-2xl font-bold text-white mt-0.5">
                             {{ $totalCourses > 0 ? round($totalStudents / $totalCourses, 1) : 0 }}
                         </div>

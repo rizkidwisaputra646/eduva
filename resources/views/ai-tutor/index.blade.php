@@ -9,13 +9,13 @@
                 </div>
                 <div>
                     <x-breadcrumb :items="['AI Tutor' => '']" />
-                    <h2 class="font-bold text-xl text-[#263445] leading-tight">AI Tutor</h2>
-                    <p class="text-xs text-[#718096]">Asisten belajar interaktif berbasis konteks kelas dan pertemuan</p>
+                    <h2 class="font-bold text-xl text-slate-900 leading-tight">AI Tutor</h2>
+                    <p class="text-xs text-gray-500">Asisten belajar interaktif berbasis konteks kelas dan pertemuan</p>
                 </div>
             </div>
             <div class="hidden sm:flex items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#E0F0E6] text-[#32865B] border border-[#C4E4CF]">
-                    <span class="w-2 h-2 rounded-full bg-[#32865B]"></span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-700"></span>
                     Gemini AI Siap
                 </span>
             </div>
@@ -47,16 +47,16 @@
                 ];
             }))
         })" 
-        class="-mx-2 sm:mx-0 h-[calc(100dvh-84px)] lg:h-[calc(100dvh-140px)] min-h-[420px] flex bg-white rounded-xl sm:rounded-2xl shadow-xs border border-[#E5EAF0] overflow-hidden relative z-0"
+        class="-mx-2 sm:mx-0 h-[calc(100dvh-84px)] lg:h-[calc(100dvh-140px)] min-h-[420px] flex bg-white rounded-xl sm:rounded-2xl shadow-xs border border-gray-200 overflow-hidden relative z-0"
     >
         <!-- Sidebar: Conversation History -->
         <aside 
             x-cloak
             :class="historyOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none lg:translate-x-0 lg:pointer-events-auto'"
-            class="absolute lg:static inset-y-0 left-0 z-30 w-64 lg:w-60 max-w-[85vw] bg-[#F8FAFD] border-r border-[#E5EAF0] flex flex-col transition-transform duration-200 ease-in-out shrink-0"
+            class="absolute lg:static inset-y-0 left-0 z-30 w-64 lg:w-60 max-w-[85vw] bg-gray-50 border-r border-gray-200 flex flex-col transition-transform duration-200 ease-in-out shrink-0"
         >
             <!-- Sidebar Header -->
-            <div class="p-3 border-b border-[#E5EAF0] flex items-center justify-between bg-white">
+            <div class="p-3 border-b border-gray-200 flex items-center justify-between bg-white">
                 <a 
                     href="{{ route('ai-tutor.new') }}" 
                     class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition-all shadow-2xs"
@@ -66,7 +66,7 @@
                 </a>
                 <button 
                     @click="historyOpen = false" 
-                    class="lg:hidden ml-2 p-2 text-[#718096] hover:bg-[#F5F8FC] rounded-lg"
+                    class="lg:hidden ml-2 p-2 text-gray-500 hover:bg-gray-50 rounded-lg"
                     title="Tutup Menu"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -75,22 +75,22 @@
 
             <!-- Conversations List -->
             <div class="flex-1 overflow-y-auto p-2.5 space-y-1">
-                <div class="px-2 py-1 text-[11px] font-bold text-[#718096] uppercase tracking-wider">
+                <div class="px-2 py-1 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
                     Riwayat Percakapan
                 </div>
 
                 @forelse($conversations as $conv)
                     <div 
-                        class="group relative flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all {{ $activeConversation && $activeConversation->id === $conv->id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-[#263445] hover:bg-white' }}"
+                        class="group relative flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all {{ $activeConversation && $activeConversation->id === $conv->id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-900 hover:bg-white' }}"
                     >
                         <a 
                             href="{{ route('ai-tutor.index', ['conversation_id' => $conv->id]) }}" 
                             class="flex-1 min-w-0 pr-2"
                         >
-                            <p class="truncate font-medium {{ $activeConversation && $activeConversation->id === $conv->id ? 'text-primary-700' : 'text-[#263445]' }}">
+                            <p class="truncate font-medium {{ $activeConversation && $activeConversation->id === $conv->id ? 'text-primary-700' : 'text-slate-900' }}">
                                 {{ $conv->title }}
                             </p>
-                            <div class="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#718096]">
+                            <div class="flex items-center gap-1.5 mt-0.5 text-[10px] text-gray-500">
                                 <span class="shrink-0">{{ $conv->created_at->diffForHumans(null, true) }}</span>
                                 @if($conv->course)
                                     <span>•</span>
@@ -107,7 +107,7 @@
                         <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button 
                                 @click.prevent="openRenameModal({{ $conv->id }}, '{{ addslashes($conv->title) }}')" 
-                                class="p-1 text-[#718096] hover:text-[#263445] rounded" 
+                                class="p-1 text-gray-500 hover:text-slate-900 rounded"
                                 title="Ganti Judul"
                             >
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
@@ -121,7 +121,7 @@
                                 @method('DELETE')
                                 <button 
                                     type="submit" 
-                                    class="p-1 text-[#718096] hover:text-red-600 rounded" 
+                                    class="p-1 text-gray-500 hover:text-red-600 rounded"
                                     title="Hapus"
                                 >
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
@@ -130,7 +130,7 @@
                         </div>
                     </div>
                 @empty
-                    <div class="px-3 py-8 text-center text-xs text-[#718096]">
+                    <div class="px-3 py-8 text-center text-xs text-gray-500">
                         Belum ada riwayat. Pilih kelas dan pertemuan lalu ajukan pertanyaan pertamamu!
                     </div>
                 @endforelse
@@ -150,12 +150,12 @@
         <div class="flex-1 flex flex-col min-w-0 bg-white">
             
             <!-- Top Bar: Dynamic Course & Meeting Context + Study Mode -->
-            <div class="px-2.5 sm:px-4 py-2 lg:py-2.5 border-b border-[#E5EAF0] bg-white flex flex-wrap items-center justify-between gap-2 lg:gap-2.5">
+            <div class="px-2.5 sm:px-4 py-2 lg:py-2.5 border-b border-gray-200 bg-white flex flex-wrap items-center justify-between gap-2 lg:gap-2.5">
                 <!-- Left: History Sidebar Toggle (< lg) + Context Selectors -->
                 <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
                     <button 
                         @click="historyOpen = !historyOpen; courseDropdownOpen = false; meetingDropdownOpen = false" 
-                        class="lg:hidden p-1.5 text-[#718096] hover:bg-[#F5F8FC] rounded-lg shrink-0"
+                        class="lg:hidden p-1.5 text-gray-500 hover:bg-gray-50 rounded-lg shrink-0"
                         title="Daftar Percakapan"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
@@ -172,7 +172,7 @@
                                 <template x-if="selectedMeeting">
                                     <span class="flex items-center gap-1.5 min-w-0 truncate">
                                         <span class="text-primary">/</span>
-                                        <span class="font-medium text-[#263445] truncate" x-text="selectedMeeting.display_label"></span>
+                                        <span class="font-medium text-slate-900 truncate" x-text="selectedMeeting.display_label"></span>
                                     </span>
                                 </template>
                             </div>
@@ -195,7 +195,7 @@
                                 <button 
                                     type="button"
                                     @click="toggleCourseDropdown()"
-                                    class="w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-[#F8FAFD] hover:bg-white border border-[#E5EAF0] hover:border-primary/60 rounded-xl text-xs transition-all text-left"
+                                    class="w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-primary/60 rounded-xl text-xs transition-all text-left"
                                     :class="courseDropdownOpen ? 'border-primary ring-2 ring-primary/15 bg-white' : ''"
                                 >
                                     <div class="flex items-center gap-2 min-w-0">
@@ -204,11 +204,11 @@
                                         </svg>
                                         <span 
                                             class="truncate font-semibold" 
-                                            :class="selectedCourse ? 'text-[#263445]' : 'text-[#718096]'"
+                                            :class="selectedCourse ? 'text-slate-900' : 'text-gray-500'"
                                             x-text="selectedCourse ? selectedCourse.title : (courses.length === 0 ? 'Belum Ada Kelas' : 'Pilih Kelas...')"
                                         ></span>
                                     </div>
-                                    <svg class="w-3.5 h-3.5 text-[#718096] shrink-0 transition-transform duration-150" :class="courseDropdownOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-3.5 h-3.5 text-gray-500 shrink-0 transition-transform duration-150" :class="courseDropdownOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                                     </svg>
                                 </button>
@@ -217,12 +217,12 @@
                                 <div 
                                     x-show="courseDropdownOpen" 
                                     x-transition.opacity.duration.150ms
-                                    class="absolute left-0 mt-1.5 w-full sm:w-72 bg-white rounded-xl shadow-lg border border-[#E5EAF0] z-20 overflow-hidden"
+                                    class="absolute left-0 mt-1.5 w-full sm:w-72 bg-white rounded-xl shadow-lg border border-gray-200 z-20 overflow-hidden"
                                     x-cloak
                                 >
-                                    <div class="p-2 border-b border-[#E5EAF0] bg-[#F8FAFD]">
+                                    <div class="p-2 border-b border-gray-200 bg-gray-50">
                                         <div class="relative">
-                                            <svg class="w-3.5 h-3.5 text-[#718096] absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg class="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                                             </svg>
                                             <input 
@@ -230,20 +230,20 @@
                                                 x-model="courseSearch" 
                                                 type="text" 
                                                 placeholder="Cari nama kelas..." 
-                                                class="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-[#E5EAF0] rounded-lg focus:border-primary focus:ring-1 focus:ring-primary text-[#263445] placeholder:text-[#718096]"
+                                                class="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary text-slate-900 placeholder:text-gray-500"
                                             />
                                             <button 
                                                 x-show="courseSearch" 
                                                 type="button" 
                                                 @click="courseSearch = ''" 
-                                                class="absolute right-2 top-1/2 -translate-y-1/2 text-[#718096] hover:text-[#263445] text-xs font-bold"
+                                                class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-slate-900 text-xs font-bold"
                                             >&times;</button>
                                         </div>
                                     </div>
 
                                     <div class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
                                         <template x-if="courses.length === 0">
-                                            <div class="p-3 text-center text-xs text-[#718096] space-y-2">
+                                            <div class="p-3 text-center text-xs text-gray-500 space-y-2">
                                                 <p>Anda belum mengikuti kelas apa pun.</p>
                                                 <a href="{{ route('kelas.index') }}" class="inline-block px-3 py-1 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">
                                                     Gabung Kelas
@@ -252,7 +252,7 @@
                                         </template>
 
                                         <template x-if="courses.length > 0 && filteredCourses.length === 0">
-                                            <div class="p-3 text-center text-xs text-[#718096]">
+                                            <div class="p-3 text-center text-xs text-gray-500">
                                                 Kelas "<span x-text="courseSearch"></span>" tidak ditemukan.
                                             </div>
                                         </template>
@@ -262,11 +262,11 @@
                                                 type="button"
                                                 @click="selectCourse(course.id)"
                                                 class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs transition-colors"
-                                                :class="String(activeCourseId) === String(course.id) ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-[#263445] hover:bg-[#F5F8FC]'"
+                                                :class="String(activeCourseId) === String(course.id) ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-900 hover:bg-gray-50'"
                                             >
                                                 <div class="min-w-0">
                                                     <p class="truncate" x-text="course.title"></p>
-                                                    <p x-show="course.description" class="text-[10px] text-[#718096] truncate" x-text="course.description"></p>
+                                                    <p x-show="course.description" class="text-[10px] text-gray-500 truncate" x-text="course.description"></p>
                                                 </div>
                                                 <svg x-show="String(activeCourseId) === String(course.id)" class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
@@ -284,7 +284,7 @@
                                     @click="toggleMeetingDropdown()"
                                     :disabled="!activeCourseId"
                                     class="w-full flex items-center justify-between gap-2 px-3 py-1.5 border rounded-xl text-xs transition-all text-left disabled:opacity-55 disabled:cursor-not-allowed"
-                                    :class="meetingDropdownOpen ? 'border-primary ring-2 ring-primary/15 bg-white' : 'bg-[#F8FAFD] hover:bg-white border-[#E5EAF0] hover:border-primary/60'"
+                                    :class="meetingDropdownOpen ? 'border-primary ring-2 ring-primary/15 bg-white' : 'bg-gray-50 hover:bg-white border-gray-200 hover:border-primary/60'"
                                 >
                                     <div class="flex items-center gap-2 min-w-0">
                                         <!-- Loading Spinner when fetching meetings -->
@@ -295,17 +295,17 @@
                                             </svg>
                                         </template>
                                         <template x-if="!loadingMeetings">
-                                            <svg class="w-3.5 h-3.5 text-[#419D98] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg class="w-3.5 h-3.5 text-teal-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                                             </svg>
                                         </template>
                                         <span 
                                             class="truncate font-semibold" 
-                                            :class="selectedMeeting ? 'text-[#263445]' : 'text-[#718096]'"
+                                            :class="selectedMeeting ? 'text-slate-900' : 'text-gray-500'"
                                             x-text="meetingTriggerLabel"
                                         ></span>
                                     </div>
-                                    <svg class="w-3.5 h-3.5 text-[#718096] shrink-0 transition-transform duration-150" :class="meetingDropdownOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-3.5 h-3.5 text-gray-500 shrink-0 transition-transform duration-150" :class="meetingDropdownOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                                     </svg>
                                 </button>
@@ -314,23 +314,23 @@
                                 <div 
                                     x-show="meetingDropdownOpen" 
                                     x-transition.opacity.duration.150ms
-                                    class="absolute left-0 mt-1.5 w-full sm:w-80 bg-white rounded-xl shadow-lg border border-[#E5EAF0] z-20 overflow-hidden"
+                                    class="absolute left-0 mt-1.5 w-full sm:w-80 bg-white rounded-xl shadow-lg border border-gray-200 z-20 overflow-hidden"
                                     x-cloak
                                 >
                                     <!-- Quick filter jika pertemuan cukup banyak -->
-                                    <div x-show="meetings.length > 5" class="p-2 border-b border-[#E5EAF0] bg-[#F8FAFD]">
+                                    <div x-show="meetings.length > 5" class="p-2 border-b border-gray-200 bg-gray-50">
                                         <input 
                                             x-model="meetingSearch" 
                                             type="text" 
                                             placeholder="Filter pertemuan atau judul materi..." 
-                                            class="w-full px-2.5 py-1.5 text-xs bg-white border border-[#E5EAF0] rounded-lg focus:border-primary focus:ring-1 focus:ring-primary text-[#263445]"
+                                            class="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary text-slate-900"
                                         />
                                     </div>
 
                                     <div class="max-h-64 overflow-y-auto p-1.5 space-y-1">
                                         <!-- Loading State -->
                                         <template x-if="loadingMeetings">
-                                            <div class="p-4 text-center text-xs text-[#718096] flex items-center justify-center gap-2">
+                                            <div class="p-4 text-center text-xs text-gray-500 flex items-center justify-center gap-2">
                                                 <svg class="w-4 h-4 text-primary animate-spin" fill="none" viewBox="0 0 24 24">
                                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -341,9 +341,9 @@
 
                                         <!-- Error State -->
                                         <template x-if="!loadingMeetings && meetingsError">
-                                            <div class="p-3 text-center text-xs text-[#C54B4B] bg-[#FDF0F0] rounded-lg space-y-2">
+                                            <div class="p-3 text-center text-xs text-rose-700 bg-rose-50 rounded-lg space-y-2">
                                                 <p x-text="meetingsError"></p>
-                                                <button type="button" @click="fetchMeetings(activeCourseId)" class="px-2.5 py-1 bg-white border border-[#F8D5D5] text-[#C54B4B] rounded-lg font-medium hover:bg-red-50">
+                                                <button type="button" @click="fetchMeetings(activeCourseId)" class="px-2.5 py-1 bg-white border border-rose-200 text-rose-700 rounded-lg font-medium hover:bg-red-50">
                                                     Coba Lagi
                                                 </button>
                                             </div>
@@ -351,8 +351,8 @@
 
                                         <!-- Empty State -->
                                         <template x-if="!loadingMeetings && !meetingsError && meetings.length === 0">
-                                            <div class="p-4 text-center text-xs text-[#718096] space-y-1">
-                                                <p class="font-semibold text-[#263445]">Belum Ada Pertemuan</p>
+                                            <div class="p-4 text-center text-xs text-gray-500 space-y-1">
+                                                <p class="font-semibold text-slate-900">Belum Ada Pertemuan</p>
                                                 <p class="text-[11px]">Kelas ini belum memiliki pertemuan atau materi yang tersedia.</p>
                                             </div>
                                         </template>
@@ -364,7 +364,7 @@
                                                     type="button"
                                                     @click="selectMeeting('')"
                                                     class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left text-xs transition-colors"
-                                                    :class="!activeMeetingId ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-[#718096] hover:bg-[#F5F8FC] hover:text-[#263445]'"
+                                                    :class="!activeMeetingId ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-slate-900'"
                                                 >
                                                     <span>Umum / Seluruh Topik Kelas Ini</span>
                                                     <svg x-show="!activeMeetingId" class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -372,18 +372,18 @@
                                                     </svg>
                                                 </button>
 
-                                                <div class="my-1 border-t border-[#E5EAF0]"></div>
+                                                <div class="my-1 border-t border-gray-200"></div>
 
                                                 <template x-for="meeting in filteredMeetings" :key="meeting.id">
                                                     <button 
                                                         type="button"
                                                         @click="selectMeeting(meeting.id)"
                                                         class="w-full flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs transition-colors"
-                                                        :class="String(activeMeetingId) === String(meeting.id) ? 'bg-primary-50 text-primary-700' : 'text-[#263445] hover:bg-[#F5F8FC]'"
+                                                        :class="String(activeMeetingId) === String(meeting.id) ? 'bg-primary-50 text-primary-700' : 'text-slate-900 hover:bg-gray-50'"
                                                     >
                                                         <div class="min-w-0 flex-1 space-y-0.5">
                                                             <div class="flex items-center gap-1.5 flex-wrap">
-                                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F5F8FC] text-primary border border-[#E5EAF0]" x-text="meeting.meeting_label"></span>
+                                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-50 text-primary border border-gray-200" x-text="meeting.meeting_label"></span>
                                                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-medium" :class="typeBadgeClass(meeting.type)" x-text="meeting.type_label"></span>
                                                             </div>
                                                             <p class="font-semibold truncate" x-text="meeting.title"></p>
@@ -395,7 +395,7 @@
                                                 </template>
 
                                                 <template x-if="filteredMeetings.length === 0">
-                                                    <div class="p-3 text-center text-xs text-[#718096]">
+                                                    <div class="p-3 text-center text-xs text-gray-500">
                                                         Pertemuan tidak ditemukan.
                                                     </div>
                                                 </template>
@@ -410,7 +410,7 @@
                                 x-show="autoContext && isEditingContext && selectedCourse" 
                                 type="button" 
                                 @click="isEditingContext = false"
-                                class="text-xs px-2.5 py-1.5 rounded-xl border border-[#E5EAF0] text-[#718096] hover:text-[#263445] hover:bg-[#F5F8FC] font-medium"
+                                class="text-xs px-2.5 py-1.5 rounded-xl border border-gray-200 text-gray-500 hover:text-slate-900 hover:bg-gray-50 font-medium"
                             >
                                 Selesai
                             </button>
@@ -420,14 +420,14 @@
 
                 <!-- Right: Mode Belajar -->
                 <div class="flex items-center gap-2 shrink-0">
-                    <div class="flex items-center gap-1.5 text-xs bg-[#F8FAFD] border border-[#E5EAF0] rounded-xl px-2.5 py-1.5">
-                        <svg class="w-3.5 h-3.5 text-[#718096] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1.5">
+                        <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
                         </svg>
-                        <span class="text-[#718096] font-medium hidden lg:inline">Mode:</span>
+                        <span class="text-gray-500 font-medium hidden lg:inline">Mode:</span>
                         <select 
                             x-model="studyMode" 
-                            class="bg-transparent border-0 p-0 pr-6 text-xs font-semibold text-[#263445] focus:ring-0 cursor-pointer"
+                            class="bg-transparent border-0 p-0 pr-6 text-xs font-semibold text-slate-900 focus:ring-0 cursor-pointer"
                         >
                             <option value="tanya_jawab">Tanya Jawab</option>
                             <option value="penjelasan_sederhana">Penjelasan Sederhana</option>
@@ -440,7 +440,7 @@
                     <template x-if="studyMode === 'latihan_soal'">
                         <select 
                             x-model="difficulty" 
-                            class="text-xs font-semibold border-[#E5EAF0] bg-[#F8FAFD] text-[#263445] rounded-xl py-1.5 px-2.5 focus:ring-primary focus:border-primary"
+                            class="text-xs font-semibold border-gray-200 bg-gray-50 text-slate-900 rounded-xl py-1.5 px-2.5 focus:ring-primary focus:border-primary"
                         >
                             <option value="dasar">Dasar</option>
                             <option value="menengah">Menengah</option>
@@ -451,9 +451,9 @@
             </div>
 
             <!-- Active Context Summary Strip & Error Feedback -->
-            <div x-show="contextError || (selectedCourse && (selectedMeeting || (!loadingMeetings && meetings.length === 0)))" class="px-3 lg:px-4 py-1.5 lg:py-2 bg-slate-50 border-b border-[#E5EAF0] flex flex-wrap items-center justify-between gap-1.5 lg:gap-2 text-[11px] lg:text-xs" x-cloak>
+            <div x-show="contextError || (selectedCourse && (selectedMeeting || (!loadingMeetings && meetings.length === 0)))" class="px-3 lg:px-4 py-1.5 lg:py-2 bg-slate-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-1.5 lg:gap-2 text-[11px] lg:text-xs" x-cloak>
                 <template x-if="contextError">
-                    <div class="flex items-center justify-between w-full gap-2 text-[#C54B4B] bg-[#FDF0F0] border border-[#F8D5D5] px-3 py-1.5 rounded-lg">
+                    <div class="flex items-center justify-between w-full gap-2 text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg">
                         <span x-text="contextError"></span>
                         <button type="button" @click="contextError = ''" class="font-bold hover:opacity-75">&times;</button>
                     </div>
@@ -461,15 +461,15 @@
 
                 <template x-if="!contextError && selectedCourse && selectedMeeting">
                     <div class="flex items-center justify-between w-full gap-2 flex-wrap">
-                        <div class="flex items-center gap-2 text-[#263445] min-w-0">
+                        <div class="flex items-center gap-2 text-slate-900 min-w-0">
                             <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-primary-50 text-primary border border-primary-100 shrink-0">Konteks Aktif</span>
                             <span class="font-semibold truncate" x-text="selectedCourse.title"></span>
-                            <span class="text-[#718096]">&rsaquo;</span>
-                            <span class="text-[#718096] truncate" x-text="selectedMeeting.display_label"></span>
+                            <span class="text-gray-500">&rsaquo;</span>
+                            <span class="text-gray-500 truncate" x-text="selectedMeeting.display_label"></span>
                         </div>
                         <span 
                             x-show="!selectedMeeting.has_text_content" 
-                            class="text-[11px] text-[#B8873E] bg-[#FDF5EB] border border-[#F7E1C8] px-2 py-0.5 rounded-md shrink-0"
+                            class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md shrink-0"
                         >
                             Lampiran/Video tanpa teks modul
                         </span>
@@ -477,9 +477,9 @@
                 </template>
 
                 <template x-if="!contextError && selectedCourse && !selectedMeeting && !loadingMeetings && meetings.length === 0">
-                    <div class="flex items-center gap-2 text-[#718096]">
-                        <span class="w-2 h-2 rounded-full bg-[#B8873E] shrink-0"></span>
-                        <span>Kelas <strong class="text-[#263445]" x-text="selectedCourse.title"></strong> belum memiliki pertemuan/materi. Pertanyaan tetap dapat dijawab secara umum.</span>
+                    <div class="flex items-center gap-2 text-gray-500">
+                        <span class="w-2 h-2 rounded-full bg-amber-700 shrink-0"></span>
+                        <span>Kelas <strong class="text-slate-900" x-text="selectedCourse.title"></strong> belum memiliki pertemuan/materi. Pertanyaan tetap dapat dijawab secara umum.</span>
                     </div>
                 </template>
             </div>
@@ -488,7 +488,7 @@
             <div 
                 x-ref="messagesContainer" 
                 @scroll.passive="onChatScroll()"
-                class="flex-1 overflow-y-auto px-2.5 sm:px-4 lg:px-5 py-3.5 lg:py-5 bg-[#F8FAFD] relative"
+                class="flex-1 overflow-y-auto px-2.5 sm:px-4 lg:px-5 py-3.5 lg:py-5 bg-gray-50 relative"
             >
                 <div class="max-w-4xl mx-auto space-y-4 lg:space-y-5">
                     <!-- Empty State -->
@@ -501,19 +501,19 @@
                             </div>
 
                             <div>
-                                <h3 class="text-base lg:text-lg font-bold text-[#263445]">Mulai Belajar dengan AI Tutor</h3>
+                                <h3 class="text-base lg:text-lg font-bold text-slate-900">Mulai Belajar dengan AI Tutor</h3>
                                 <template x-if="selectedCourse && selectedMeeting">
-                                    <p class="text-xs sm:text-sm text-[#718096] mt-1.5 max-w-md mx-auto">
-                                        Fokus belajar aktif pada <strong class="text-[#263445]" x-text="selectedCourse.title"></strong> &mdash; <strong class="text-primary" x-text="selectedMeeting.display_label"></strong>.
+                                    <p class="text-xs sm:text-sm text-gray-500 mt-1.5 max-w-md mx-auto">
+                                        Fokus belajar aktif pada <strong class="text-slate-900" x-text="selectedCourse.title"></strong> &mdash; <strong class="text-primary" x-text="selectedMeeting.display_label"></strong>.
                                     </p>
                                 </template>
                                 <template x-if="selectedCourse && !selectedMeeting">
-                                    <p class="text-xs sm:text-sm text-[#718096] mt-1.5 max-w-md mx-auto">
-                                        Kelas <strong class="text-[#263445]" x-text="selectedCourse.title"></strong> aktif. Pilih pertemuan di atas untuk membahas materi spesifik, atau langsung ajukan pertanyaan.
+                                    <p class="text-xs sm:text-sm text-gray-500 mt-1.5 max-w-md mx-auto">
+                                        Kelas <strong class="text-slate-900" x-text="selectedCourse.title"></strong> aktif. Pilih pertemuan di atas untuk membahas materi spesifik, atau langsung ajukan pertanyaan.
                                     </p>
                                 </template>
                                 <template x-if="!selectedCourse">
-                                    <p class="text-xs sm:text-sm text-[#718096] mt-1.5 max-w-md mx-auto">
+                                    <p class="text-xs sm:text-sm text-gray-500 mt-1.5 max-w-md mx-auto">
                                         <span x-show="courses.length > 0">Pilih kelas dan pertemuan terlebih dahulu pada menu di atas agar AI menjawab sesuai materi pembelajaranmu.</span>
                                         <span x-show="courses.length === 0">Anda belum bergabung di kelas manapun. Gabung ke kelas untuk membahas materi bersama AI Tutor, atau ajukan pertanyaan umum.</span>
                                     </p>
@@ -525,42 +525,42 @@
                                 <button 
                                     type="button"
                                     @click="sendQuickAction('jelaskan')" 
-                                    class="p-2.5 sm:p-3.5 bg-white border border-[#E5EAF0] hover:border-primary/60 hover:bg-white rounded-xl transition-all shadow-2xs group flex flex-col justify-between"
+                                    class="p-2.5 sm:p-3.5 bg-white border border-gray-200 hover:border-primary/60 hover:bg-white rounded-xl transition-all shadow-2xs group flex flex-col justify-between"
                                 >
-                                    <div class="w-7 h-7 rounded-lg bg-[#FCEAD9] text-[#B8873E] flex items-center justify-center mb-1.5 sm:mb-2">
+                                    <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center mb-1.5 sm:mb-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
                                     </div>
                                     <div>
-                                        <h4 class="text-xs font-bold text-[#263445] group-hover:text-primary">Jelaskan Konsep</h4>
-                                        <p class="text-[11px] text-[#718096] mt-0.5 leading-snug">Penjelasan dengan bahasa sederhana dan contoh nyata.</p>
+                                        <h4 class="text-xs font-bold text-slate-900 group-hover:text-primary">Jelaskan Konsep</h4>
+                                        <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">Penjelasan dengan bahasa sederhana dan contoh nyata.</p>
                                     </div>
                                 </button>
 
                                 <button 
                                     type="button"
                                     @click="sendQuickAction('ringkasan')" 
-                                    class="p-2.5 sm:p-3.5 bg-white border border-[#E5EAF0] hover:border-primary/60 hover:bg-white rounded-xl transition-all shadow-2xs group flex flex-col justify-between"
+                                    class="p-2.5 sm:p-3.5 bg-white border border-gray-200 hover:border-primary/60 hover:bg-white rounded-xl transition-all shadow-2xs group flex flex-col justify-between"
                                 >
                                     <div class="w-7 h-7 rounded-lg bg-primary-50 text-primary flex items-center justify-center mb-1.5 sm:mb-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                                     </div>
                                     <div>
-                                        <h4 class="text-xs font-bold text-[#263445] group-hover:text-primary">Ringkas Materi</h4>
-                                        <p class="text-[11px] text-[#718096] mt-0.5 leading-snug">Poin-poin penting, istilah kunci, dan kesimpulan.</p>
+                                        <h4 class="text-xs font-bold text-slate-900 group-hover:text-primary">Ringkas Materi</h4>
+                                        <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">Poin-poin penting, istilah kunci, dan kesimpulan.</p>
                                     </div>
                                 </button>
 
                                 <button 
                                     type="button"
                                     @click="sendQuickAction('kuis')" 
-                                    class="p-2.5 sm:p-3.5 bg-white border border-[#E5EAF0] hover:border-primary/60 hover:bg-white rounded-xl transition-all shadow-2xs group flex flex-col justify-between"
+                                    class="p-2.5 sm:p-3.5 bg-white border border-gray-200 hover:border-primary/60 hover:bg-white rounded-xl transition-all shadow-2xs group flex flex-col justify-between"
                                 >
-                                    <div class="w-7 h-7 rounded-lg bg-[#E0F0E6] text-[#32865B] flex items-center justify-center mb-1.5 sm:mb-2">
+                                    <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center mb-1.5 sm:mb-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                                     </div>
                                     <div>
-                                        <h4 class="text-xs font-bold text-[#263445] group-hover:text-primary">Latihan Kuis</h4>
-                                        <p class="text-[11px] text-[#718096] mt-0.5 leading-snug">Uji pemahaman dengan 1 soal interaktif.</p>
+                                        <h4 class="text-xs font-bold text-slate-900 group-hover:text-primary">Latihan Kuis</h4>
+                                        <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">Uji pemahaman dengan 1 soal interaktif.</p>
                                     </div>
                                 </button>
                             </div>
@@ -574,7 +574,7 @@
                             <template x-if="msg.role === 'user'">
                                 <div class="flex flex-col items-end">
                                     <div class="w-fit max-w-[88%] sm:max-w-[75%] lg:max-w-[72%] bg-primary text-white text-[13px] lg:text-sm px-3 lg:px-4 py-1.5 lg:py-2 rounded-2xl rounded-br-sm leading-relaxed shadow-2xs text-left"><span class="whitespace-pre-wrap break-words" x-text="msg.content"></span></div>
-                                    <span class="text-[10px] text-[#718096] mt-1 px-1" x-text="msg.created_at || 'Baru saja'"></span>
+                                    <span class="text-[10px] text-gray-500 mt-1 px-1" x-text="msg.created_at || 'Baru saja'"></span>
                                 </div>
                             </template>
 
@@ -588,8 +588,8 @@
                                     </div>
                                     <div class="flex-1 min-w-0 space-y-1.5 lg:space-y-2.5">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-[11px] lg:text-xs font-semibold text-[#263445]">Eduva AI Tutor</span>
-                                            <span class="text-[10px] text-[#718096]" x-text="msg.created_at || 'Baru saja'"></span>
+                                            <span class="text-[11px] lg:text-xs font-semibold text-slate-900">Eduva AI Tutor</span>
+                                            <span class="text-[10px] text-gray-500" x-text="msg.created_at || 'Baru saja'"></span>
                                         </div>
 
                                         <!-- Rendered Markdown & Highlighted Code -->
@@ -603,9 +603,9 @@
                                         <template x-if="msg.sources && msg.sources.length > 0">
                                             <div class="pt-1 flex flex-wrap items-center gap-1.5">
                                                 <template x-for="src in msg.sources" :key="src.title">
-                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E5EAF0] text-[11px] text-[#718096]">
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-[11px] text-gray-500">
                                                         <svg class="w-3 h-3 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                                                        <span class="font-medium text-[#263445]" x-text="src.title"></span>
+                                                        <span class="font-medium text-slate-900" x-text="src.title"></span>
                                                         <span x-show="src.topic">&bull; <span x-text="src.topic"></span></span>
                                                     </span>
                                                 </template>
@@ -613,16 +613,16 @@
                                         </template>
 
                                         <!-- Subtle Message Footer Actions -->
-                                        <div class="flex items-center gap-3 pt-0.5 text-[11px] text-[#718096]">
+                                        <div class="flex items-center gap-3 pt-0.5 text-[11px] text-gray-500">
                                             <button 
                                                 type="button"
                                                 @click="copyMessage(msg.content, msg.id || index)" 
-                                                class="inline-flex items-center gap-1 transition-colors py-0.5 px-1.5 rounded-md hover:bg-white hover:text-[#263445]"
-                                                :class="copiedMessageKey === (msg.id || index) ? 'text-[#32865B] font-medium' : ''"
+                                                class="inline-flex items-center gap-1 transition-colors py-0.5 px-1.5 rounded-md hover:bg-white hover:text-slate-900"
+                                                :class="copiedMessageKey === (msg.id || index) ? 'text-emerald-700 font-medium' : ''"
                                                 title="Salin Jawaban AI"
                                             >
                                                 <svg x-show="copiedMessageKey !== (msg.id || index)" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
-                                                <svg x-show="copiedMessageKey === (msg.id || index)" x-cloak class="w-3.5 h-3.5 text-[#32865B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                                <svg x-show="copiedMessageKey === (msg.id || index)" x-cloak class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                                                 <span x-text="copiedMessageKey === (msg.id || index) ? 'Tersalin' : 'Salin'"></span>
                                             </button>
                                         </div>
@@ -639,7 +639,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
-                        <div class="pt-1 flex items-center gap-2 text-[11px] lg:text-xs text-[#718096]">
+                        <div class="pt-1 flex items-center gap-2 text-[11px] lg:text-xs text-gray-500">
                             <div class="flex gap-1">
                                 <span class="w-1.5 h-1.5 rounded-full bg-primary animate-bounce"></span>
                                 <span class="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.2s]"></span>
@@ -650,12 +650,12 @@
                     </div>
 
                     <!-- Error Alert Box -->
-                    <div x-show="errorMessage" class="p-3 rounded-xl bg-[#FDF0F0] border border-[#F8D5D5] text-[#C54B4B] text-xs flex items-center justify-between gap-3" x-cloak>
+                    <div x-show="errorMessage" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between gap-3" x-cloak>
                         <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-[#C54B4B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            <svg class="w-4 h-4 text-rose-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                             <span x-text="errorMessage"></span>
                         </div>
-                        <button @click="errorMessage = ''" class="text-[#C54B4B] hover:opacity-75 font-bold">&times;</button>
+                        <button @click="errorMessage = ''" class="text-rose-700 hover:opacity-75 font-bold">&times;</button>
                     </div>
                 </div>
 
@@ -666,7 +666,7 @@
                     x-transition
                     type="button"
                     @click="scrollToBottom()"
-                    class="sticky bottom-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-white border border-[#E5EAF0] shadow-md text-xs font-semibold text-primary hover:bg-primary-50/40 inline-flex items-center gap-1.5"
+                    class="sticky bottom-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-white border border-gray-200 shadow-md text-xs font-semibold text-primary hover:bg-primary-50/40 inline-flex items-center gap-1.5"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
                     <span>Pesan baru di bawah</span>
@@ -674,16 +674,16 @@
             </div>
 
             <!-- Composer Input Box (Centered, Auto-Grow, Compact Rounded) -->
-            <div class="p-2.5 sm:px-4 lg:px-5 sm:py-3 lg:py-3.5 bg-white border-t border-[#E5EAF0] shrink-0">
+            <div class="p-2.5 sm:px-4 lg:px-5 sm:py-3 lg:py-3.5 bg-white border-t border-gray-200 shrink-0">
                 <form @submit.prevent="sendMessage" class="max-w-4xl mx-auto space-y-1.5">
-                    <div class="flex items-end gap-2 bg-[#F8FAFD] border border-[#E5EAF0] rounded-xl lg:rounded-2xl px-2.5 lg:px-3 py-1.5 lg:py-2 focus-within:bg-white focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all">
+                    <div class="flex items-end gap-2 bg-gray-50 border border-gray-200 rounded-xl lg:rounded-2xl px-2.5 lg:px-3 py-1.5 lg:py-2 focus-within:bg-white focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all">
                         <textarea 
                             x-ref="messageInput"
                             x-model="userInput" 
                             @input="autoResize($el)"
                             @keydown.enter.prevent="if(!$event.shiftKey) sendMessage()"
                             rows="1" 
-                            class="flex-1 bg-transparent border-0 focus:ring-0 text-[13px] lg:text-sm py-1 px-1 text-[#263445] resize-none min-h-[24px] max-h-36 overflow-y-auto placeholder:text-[#718096] leading-relaxed" 
+                            class="flex-1 bg-transparent border-0 focus:ring-0 text-[13px] lg:text-sm py-1 px-1 text-slate-900 resize-none min-h-[24px] max-h-36 overflow-y-auto placeholder:text-gray-500 leading-relaxed"
                             placeholder="Tanyakan materi, minta contoh, atau penjelasan kode..."
                             :disabled="isLoading"
                         ></textarea>
@@ -704,7 +704,7 @@
                         </button>
                     </div>
 
-                    <div class="flex items-center justify-between text-[10px] lg:text-[11px] text-[#718096] px-1">
+                    <div class="flex items-center justify-between text-[10px] lg:text-[11px] text-gray-500 px-1">
                         <span class="truncate">AI mengutamakan materi dari kelas &amp; pertemuan yang sedang dipilih.</span>
                         <span class="hidden sm:inline shrink-0">Enter kirim &bull; Shift+Enter baris baru</span>
                     </div>
@@ -719,19 +719,19 @@
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
             x-cloak
         >
-            <div @click.away="renameModalOpen = false" class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl border border-[#E5EAF0]">
-                <h3 class="font-bold text-[#263445] text-sm">Ubah Judul Percakapan</h3>
+            <div @click.away="renameModalOpen = false" class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl border border-gray-200">
+                <h3 class="font-bold text-slate-900 text-sm">Ubah Judul Percakapan</h3>
                 <input 
                     type="text" 
                     x-model="renameTitle" 
-                    class="w-full text-xs rounded-xl border-[#E5EAF0] focus:border-primary focus:ring-primary p-2.5 text-[#263445]"
+                    class="w-full text-xs rounded-xl border-gray-200 focus:border-primary focus:ring-primary p-2.5 text-slate-900"
                     maxlength="100"
                 />
                 <div class="flex justify-end gap-2 text-xs">
                     <button 
                         type="button" 
                         @click="renameModalOpen = false" 
-                        class="px-3 py-1.5 rounded-lg border border-[#E5EAF0] text-[#718096] hover:bg-[#F5F8FC]"
+                        class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
                     >
                         Batal
                     </button>
@@ -840,10 +840,10 @@
 
                 typeBadgeClass(type) {
                     switch (type) {
-                        case 'file': return 'bg-[#E0F0E6] text-[#32865B]';
-                        case 'page': return 'bg-[#DDF1F0] text-[#419D98]';
+                        case 'file': return 'bg-emerald-50 text-emerald-700';
+                        case 'page': return 'bg-teal-50 text-teal-700';
                         case 'video':
-                        case 'label': return 'bg-[#FCEAD9] text-[#B8873E]';
+                        case 'label': return 'bg-amber-50 text-amber-700';
                         default: return 'bg-primary-50 text-primary';
                     }
                 },
@@ -1120,13 +1120,13 @@
                             previewBox.innerHTML = '';
 
                             const bar = document.createElement('div');
-                            bar.className = 'text-[11px] font-medium text-[#718096] mb-2 flex items-center justify-between';
+                            bar.className = 'text-[11px] font-medium text-gray-500 mb-2 flex items-center justify-between';
                             bar.textContent = 'Pratinjau HTML Terisolasi (Sandbox)';
 
                             const iframe = document.createElement('iframe');
                             iframe.setAttribute('sandbox', 'allow-same-origin');
                             iframe.setAttribute('referrerpolicy', 'no-referrer');
-                            iframe.className = 'w-full h-56 rounded-lg border border-[#E5EAF0] bg-white';
+                            iframe.className = 'w-full h-56 rounded-lg border border-gray-200 bg-white';
                             iframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Inter,system-ui,sans-serif;padding:12px;margin:0;color:#263445;font-size:14px;}</style></head><body>${safeHtml}</body></html>`;
 
                             previewBox.appendChild(bar);

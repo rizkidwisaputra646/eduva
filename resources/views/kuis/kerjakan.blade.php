@@ -22,7 +22,7 @@
 
     <!-- Topbar Banner Pengawasan -->
     @if($quiz->detect_tab_switch)
-    <div class="bg-amber-600 text-white text-center py-2 px-4 text-xs font-semibold shadow-xs z-50 relative flex items-center justify-center gap-2">
+    <div class="bg-amber-800 text-white text-center py-2 px-4 text-xs font-semibold shadow-xs z-50 relative flex items-center justify-center gap-2">
         <i data-lucide="shield-alert" class="w-4 h-4 text-amber-100 shrink-0"></i>
         <span>MODE UJIAN TERPANTAU: Deteksi perpindahan tab aktif (Batas: {{ $examPolicy['threshold'] ?? 3 }}x). Meninggalkan halaman ujian akan dicatat otomatis.</span>
     </div>

@@ -14,7 +14,7 @@
                 <a href="{{ route('admin.academic.students.index') }}" class="px-3.5 py-2.5 bg-white text-gray-700 text-xs font-semibold rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors shadow-2xs">
                     Penempatan Siswa
                 </a>
-                <button type="button" x-data @click="$dispatch('open-modal', 'add-class-modal')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-[#357ebd] text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
+                <button type="button" x-data @click="$dispatch('open-modal', 'add-class-modal')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                     <span>Buat Kelas Baru</span>
                 </button>
@@ -149,7 +149,7 @@
                             </button>
                         </form>
 
-                        <a href="{{ route('admin.academic.classes.show', $c->id) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-white font-semibold rounded-lg hover:bg-[#357ebd] transition-colors shadow-2xs">
+                        <a href="{{ route('admin.academic.classes.show', $c->id) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors shadow-2xs">
                             <span>Kelola Kelas</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                         </a>
@@ -226,7 +226,7 @@
                 <button type="button" @click="$dispatch('close-modal', 'add-class-modal')" class="px-4 py-2 bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl hover:bg-gray-200 transition-colors">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-[#357ebd] transition-colors shadow-sm">
+                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-primary-hover transition-colors shadow-sm">
                     Simpan Kelas
                 </button>
             </div>

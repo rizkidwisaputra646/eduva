@@ -58,7 +58,7 @@
                     <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-3">Informasi Akun Anda</span>
                     
                     <div class="flex items-center gap-3 pb-4 border-b border-gray-100">
-                        <div class="w-12 h-12 rounded-xl bg-[#DFEAF9] text-[#2E6C9E] font-bold text-lg flex items-center justify-center shrink-0">
+                        <div class="w-12 h-12 rounded-xl bg-primary-50 text-primary-700 font-bold text-lg flex items-center justify-center shrink-0">
                             {{ strtoupper(substr($user->name, 0, 1)) }}
                         </div>
                         <div class="min-w-0">
@@ -232,7 +232,7 @@
                             </a>
                             <button
                                 type="submit"
-                                class="px-5 py-2.5 rounded-xl bg-primary hover:bg-[#357ebd] text-white font-semibold text-xs shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+                                class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-xs shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
                             >
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                                 <span>Simpan Password Baru</span>

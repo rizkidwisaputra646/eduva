@@ -14,7 +14,7 @@
                 <a href="{{ route('teacher.academic.reports.index', ['course_id' => $course->id]) }}" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition-colors shadow-2xs">
                     Kembali
                 </a>
-                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-primary text-white hover:bg-[#357ebd] transition-colors shadow-sm cursor-pointer">
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-primary text-white hover:bg-primary-hover transition-colors shadow-sm cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                     <span>Cetak Laporan</span>
                 </button>
@@ -27,7 +27,7 @@
         <div class="bg-white rounded-2xl border border-gray-200 shadow-2xs p-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-4">
-                    <div class="w-14 h-14 rounded-2xl bg-[#DFEAF9] text-[#2E6C9E] font-bold text-xl flex items-center justify-center shrink-0">
+                    <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary-700 font-bold text-xl flex items-center justify-center shrink-0">
                         {{ substr($user->name, 0, 1) }}
                     </div>
                     <div>

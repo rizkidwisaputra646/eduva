@@ -7,18 +7,46 @@
 }
 
 :root {
+  --surface-soft: 246 246 243;
+  --surface-tint: 235 236 231;
+  --surface-line: 211 214 207;
+  --muted-ink: 92 96 90;
+  --secondary-ink: 83 85 80;
+  --strong-ink: 64 66 62;
+  --brand-soft: 237 240 234;
+  --info-soft: 235 242 243;
+  --info-tint: 216 230 232;
+  --info-ink: 45 90 97;
+  --info-line: 163 191 193;
+  --success-soft: 237 244 238;
+  --success-tint: 216 232 219;
+  --success-ink: 48 95 63;
+  --success-line: 168 194 174;
+  --warning-soft: 249 244 228;
+  --warning-tint: 243 232 201;
+  --warning-ink: 111 80 21;
+  --warning-line: 211 188 138;
+  --danger-soft: 251 239 237;
+  --danger-tint: 244 222 217;
+  --danger-ink: 145 57 56;
+  --danger-line: 224 178 171;
+  --note-soft: 242 240 247;
+  --note-tint: 229 224 240;
+  --note-ink: 91 74 119;
+  --note-line: 194 182 211;
   /* Design Tokens Palet Warna LMS Eduva - Modern Educational SaaS */
-  --eduva-bg-page: #F8F7F4;
+  --eduva-bg-page: #F6F6F3;
   --eduva-bg-card: #FFFFFF;
   --eduva-border: #DFDFDA;
   
   --eduva-text-main: #252522;
   --eduva-text-secondary: #65655F;
 
-  --eduva-primary: #924A2E;
-  --eduva-primary-hover: #783C25;
-  --eduva-primary-light: #FAF0E8;
-  --eduva-accent: #ad7453;
+  --primary-ink: 65 76 66;
+  --eduva-primary: rgb(var(--primary-ink));
+  --eduva-primary-hover: #303a31;
+  --eduva-primary-light: #edf0ea;
+  --eduva-accent: #596c5a;
 
   /* Kategori Aktivitas */
   --eduva-green: #32865B;
@@ -38,17 +66,45 @@
 }
 
 html.dark {
+  --surface-soft: 47 48 45;
+  --surface-tint: 56 58 54;
+  --surface-line: 66 69 63;
+  --muted-ink: 180 184 177;
+  --secondary-ink: 189 192 184;
+  --strong-ink: 208 207 201;
+  --brand-soft: 52 60 52;
+  --info-soft: 40 53 55;
+  --info-tint: 49 66 68;
+  --info-ink: 173 210 214;
+  --info-line: 75 101 103;
+  --success-soft: 38 54 43;
+  --success-tint: 49 67 54;
+  --success-ink: 169 213 177;
+  --success-line: 79 105 85;
+  --warning-soft: 58 51 36;
+  --warning-tint: 72 62 42;
+  --warning-ink: 234 206 146;
+  --warning-line: 111 94 61;
+  --danger-soft: 61 43 44;
+  --danger-tint: 74 50 50;
+  --danger-ink: 240 177 170;
+  --danger-line: 119 78 77;
+  --note-soft: 49 45 57;
+  --note-tint: 62 56 72;
+  --note-ink: 209 192 232;
+  --note-line: 94 84 108;
   color-scheme: dark;
-  --eduva-bg-page: #191919;
-  --eduva-bg-card: #252524;
-  --eduva-border: #333331;
+  --eduva-bg-page: #20211f;
+  --eduva-bg-card: #292a28;
+  --eduva-border: #363834;
 
   --eduva-text-main: #f1f0ec;
   --eduva-text-secondary: #aba9a2;
 
-  --eduva-primary: #ecc1a1;
-  --eduva-primary-hover: #924A2E;
-  --eduva-primary-light: #39312c;
+  --primary-ink: 192 208 190;
+  --eduva-primary: rgb(var(--primary-ink));
+  --eduva-primary-hover: #414c42;
+  --eduva-primary-light: #343c34;
 }
 
 body {
@@ -232,7 +288,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   margin: 0.875rem 0;
   border-radius: 0.75rem;
   overflow: hidden;
-  border: 1px solid #333331;
+  border: 1px solid #363834;
   background-color: #252522;
 }
 
@@ -242,7 +298,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.45rem 0.75rem;
-  background-color: #333331;
+  background-color: #363834;
   border-bottom: 1px solid #494946;
   font-size: 0.75rem;
   color: #CBD5E1;
@@ -336,7 +392,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .rich-content h1,
 .rich-content h2,
 .rich-content h3 {
-  color: #333331;
+  color: #363834;
   font-weight: 700;
   line-height: 1.35;
   margin: 0.9em 0 0.4em;
@@ -439,28 +495,28 @@ html.dark .ai-markdown strong {
   color: #faf9f6;
 }
 html.dark .ai-markdown blockquote {
-  background-color: #333331;
+  background-color: #363834;
   color: #d0cfc9;
 }
 html.dark .ai-markdown hr {
   border-color: #494946;
 }
 html.dark .ai-markdown :not(pre) > code {
-  background-color: #333331;
-  color: #ecc1a1;
+  background-color: #363834;
+  color: #c0d0be;
 }
 html.dark .ai-markdown .ai-table-wrap {
   border-color: #494946;
   background-color: var(--eduva-bg-page);
 }
 html.dark .ai-markdown thead {
-  background-color: #333331;
+  background-color: #363834;
   border-bottom-color: #494946;
 }
 html.dark .ai-markdown th,
 html.dark .ai-markdown td {
   color: #e4e3de;
-  border-top-color: #333331;
+  border-top-color: #363834;
 }
 
 html.dark .rich-content h1,
@@ -469,7 +525,7 @@ html.dark .rich-content h3 {
   color: #faf9f6;
 }
 html.dark .rich-content blockquote {
-  background: #333331;
+  background: #363834;
   color: #d0cfc9;
 }
 html.dark .rich-content th,
@@ -477,11 +533,11 @@ html.dark .rich-content td {
   border-color: #494946;
 }
 html.dark .rich-content th {
-  background: #333331;
+  background: #363834;
 }
 html.dark .rich-content code {
-  background: #333331;
-  color: #ecc1a1;
+  background: #363834;
+  color: #c0d0be;
 }
 html.dark .rich-content img {
   border-color: #494946;
@@ -494,61 +550,9 @@ html.dark .rich-content img {
 :where(html.dark) .bg-white\/80 {
   background-color: var(--eduva-bg-card);
 }
-:where(html.dark) .bg-slate-50,
-:where(html.dark) .bg-slate-50\/50,
-:where(html.dark) .bg-slate-50\/70,
-:where(html.dark) .bg-slate-50\/80,
-:where(html.dark) .bg-gray-50,
-:where(html.dark) .bg-\[\#F8FAFC\],
-:where(html.dark) .bg-\[\#F5F8FC\],
-:where(html.dark) .bg-\[\#F8FAFD\] {
-  background-color: var(--eduva-bg-page);
-}
-:where(html.dark) .bg-slate-100,
-:where(html.dark) .bg-slate-100\/80,
-:where(html.dark) .bg-gray-100 {
-  background-color: #333331;
-}
-:where(html.dark) .bg-primary-50,
-:where(html.dark) .bg-blue-50,
-:where(html.dark) .bg-\[\#DFEAF9\] {
-  background-color: #39312c;
-}
-:where(html.dark) .bg-cyan-50,
-:where(html.dark) .bg-sky-50 {
-  background-color: rgba(6, 182, 212, 0.16);
-}
-:where(html.dark) .bg-emerald-50,
-:where(html.dark) .bg-green-50,
-:where(html.dark) .bg-\[\#E0F0E6\] {
-  background-color: rgba(16, 185, 129, 0.16);
-}
-:where(html.dark) .bg-teal-50,
-:where(html.dark) .bg-\[\#DDF1F0\] {
-  background-color: rgba(20, 184, 166, 0.16);
-}
-:where(html.dark) .bg-amber-50,
-:where(html.dark) .bg-orange-50,
-:where(html.dark) .bg-\[\#FCEAD9\] {
-  background-color: rgba(245, 158, 11, 0.16);
-}
-:where(html.dark) .bg-indigo-50,
-:where(html.dark) .bg-\[\#E7E8F8\] {
-  background-color: rgba(99, 102, 241, 0.18);
-}
-:where(html.dark) .bg-purple-50,
-:where(html.dark) .bg-\[\#EEE5F8\] {
-  background-color: rgba(168, 85, 247, 0.18);
-}
-:where(html.dark) .bg-red-50,
-:where(html.dark) .bg-rose-50,
-:where(html.dark) .bg-\[\#FDF0F0\] {
-  background-color: rgba(239, 68, 68, 0.16);
-}
 :where(html.dark) .hover\:bg-slate-50:hover,
-:where(html.dark) .hover\:bg-gray-50:hover,
-:where(html.dark) .hover\:bg-\[\#F5F8FC\]:hover {
-  background-color: #333331;
+:where(html.dark) .hover\:bg-gray-50:hover {
+  background-color: #363834;
 }
 :where(html.dark) .hover\:bg-primary-50:hover,
 :where(html.dark) .hover\:bg-slate-100:hover,
@@ -566,37 +570,10 @@ html.dark .rich-content img {
 :where(html.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
 :where(html.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 :where(html.dark) .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #333331;
+  border-color: #363834;
 }
-:where(html.dark) .border-primary-100,
-:where(html.dark) .border-blue-100,
-:where(html.dark) .border-blue-200 {
-  border-color: #685041;
-}
-:where(html.dark) .text-slate-900,
-:where(html.dark) .text-slate-800,
-:where(html.dark) .text-gray-900,
-:where(html.dark) .text-gray-800,
-:where(html.dark) .text-\[\#263445\],
-:where(html.dark) .text-\[\#1A2533\] {
-  color: #f1f0ec;
-}
-:where(html.dark) .text-slate-700,
-:where(html.dark) .text-gray-700 {
-  color: #d0cfc9;
-}
-:where(html.dark) .text-slate-600,
-:where(html.dark) .text-gray-600 {
-  color: #b5b4ad;
-}
-:where(html.dark) .text-slate-500,
-:where(html.dark) .text-gray-500,
-:where(html.dark) .text-\[\#718096\] {
-  color: #b5b4ad;
-}
-:where(html.dark) .text-primary-700,
-:where(html.dark) .text-\[\#2E6C9E\] {
-  color: #ecc1a1;
+:where(html.dark) .border-primary-100 {
+  border-color: #596359;
 }
 :where(html.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
 :where(html.dark) select,
@@ -610,7 +587,6 @@ html.dark .rich-content img {
   color: #a5a49d;
 }
 
-html.dark .text-primary,
 html.dark .rich-content a,
 html.dark .ai-markdown a {
   color: var(--eduva-primary);
@@ -622,6 +598,6 @@ html.dark .ai-markdown a {
 }
 
 .eduva-cover {
-  background-color: #343431;
-  border-inline-start: 4px solid #c58e6e;
+  background-color: #333733;
+  border-inline-start: 4px solid #829480;
 }

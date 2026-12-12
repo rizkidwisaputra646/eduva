@@ -94,7 +94,7 @@
                 <a href="{{ route('teacher.academic.attendance.index') }}" class="px-4 py-2.5 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-colors">
                     Batal
                 </a>
-                <button type="submit" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-xl hover:bg-[#357ebd] transition-colors shadow-sm">
+                <button type="submit" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-xl hover:bg-primary-hover transition-colors shadow-sm">
                     Buat Sesi Presensi
                 </button>
             </div>

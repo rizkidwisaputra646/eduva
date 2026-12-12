@@ -11,7 +11,7 @@
                 <p class="text-sm text-gray-500 mt-0.5">Atur periode akademik aktif, semester berjalan, dan pengarsipan tahun ajaran sekolah.</p>
             </div>
             <div>
-                <button type="button" x-data @click="$dispatch('open-modal', 'add-year-modal')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-[#357ebd] text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
+                <button type="button" x-data @click="$dispatch('open-modal', 'add-year-modal')" class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                     <span>Tambah Tahun Ajaran</span>
                 </button>
@@ -223,7 +223,7 @@
                 <button type="button" @click="$dispatch('close-modal', 'add-year-modal')" class="px-4 py-2 bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl hover:bg-gray-200 transition-colors">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-[#357ebd] transition-colors shadow-sm">
+                <button type="submit" class="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-xl hover:bg-primary-hover transition-colors shadow-sm">
                     Simpan Tahun Ajaran
                 </button>
             </div>
