@@ -1,6 +1,6 @@
 # EDUVA Guard untuk Chrome desktop
 
-Ekstensi Manifest V3 ini digunakan bersama aplikasi Laravel di repositori yang sama.
+Ekstensi Manifest V3 versi 1.1 ini digunakan bersama aplikasi Laravel di repositori yang sama.
 Versi pengembangan memakai Chrome 116 atau lebih baru dan pemasangan manual.
 Gunakan HTTPS pada server sekolah. Untuk pengembangan lokal, jalankan EDUVA di
 http://127.0.0.1:8000. Aktifkan ekstensi ZIP PHP dan cache Laravel persisten
@@ -29,9 +29,13 @@ yang dibagi oleh semua proses aplikasi.
 - Nama domain muncul sebagai GUARD_DOMAIN pada timeline dan laporan.
   Entri ini tidak menambah hitungan pelanggaran. Guru meninjau konteksnya.
 - Tiga insiden yang dihitung mengunci sesi. Guru dapat membuka kembali akses.
-  Saat koneksi Guard hilang, timer tetap berjalan. Simpan draf tetap tersedia.
-  Setelah sekitar 14 detik halaman menjeda interaksi. Izin server untuk
-  memulai, memuat soal dan mengumpulkan kedaluwarsa setelah 16 detik.
+  Tombol mulai membutuhkan koneksi langsung ke ekstensi dan bukti sekali
+  pakai yang berlaku lima detik. Versi 1.0 harus diperbarui sebelum ujian.
+  Ketika Chrome memutus port ekstensi, soal langsung disembunyikan dan
+  akses dicabut di server. Timer tetap berjalan dan draf tetap tersimpan.
+  Jika sinyal putus tidak diterima, halaman memeriksa respons port setiap
+  600 ms dengan batas 2,2 detik. Jika jaringan putus, izin di server
+  kedaluwarsa delapan detik setelah verifikasi terakhir.
 - Aktivitas di browser lain, profil lain, perangkat lain dan mode incognito
   tidak dicakup. Jangan aktifkan ekstensi dalam mode incognito.
 - Pengecekan browser, asal ekstensi dan tantangan sekali pakai membantu

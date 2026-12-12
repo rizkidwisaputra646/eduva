@@ -18,40 +18,17 @@
     @include('layouts.partials.theme-init')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 select-none min-h-screen flex flex-col" x-data="examApp()">
+<body class="font-sans antialiased bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 select-none min-h-screen flex flex-col" x-data="examApp()" @guard-ready.window="guardConnected = $event.detail">
 
     @if(config('exam.guard'))
         <div data-guard="exam" id="guard-state" class="bg-primary text-white text-center p-2 text-sm" role="status">Menghubungkan EDUVA Guard...</div>
         <dialog id="guard-block" class="m-auto rounded-2xl bg-white text-gray-900 p-6 max-w-md backdrop:bg-black/70" oncancel="event.preventDefault()">
             <h2 class="text-lg font-bold">Pengerjaan dijeda</h2>
             <p class="my-4" id="guard-help"></p>
+            <a href="{{ route('guard.download') }}" class="block text-primary underline mb-3">Unduh ulang EDUVA Guard 1.1</a>
             <button type="button" class="eduva-btn-primary" onclick="document.documentElement.requestFullscreen()">Kembali ke layar penuh</button>
         </dialog>
-        <script>
-            let lastGuard = 0, examFinished = false;
-            const guardDialog = document.getElementById('guard-block');
-            function updateGuard() {
-                if (examFinished) return;
-                const alive = Date.now() - lastGuard < 14000;
-                const running = !!document.querySelector('input[name=instance_id]');
-                const needsScreen = running && !document.fullscreenElement;
-                window.guardReady = alive;
-                document.getElementById('guard-state').textContent = alive ? 'EDUVA Guard terhubung' : 'Menunggu EDUVA Guard';
-                if (!alive || needsScreen) {
-                    document.getElementById('guard-help').textContent = (alive ? 'Aktifkan layar penuh untuk melanjutkan.' : 'Hubungkan EDUVA Guard dari ikon ekstensi Chrome. Jika perlu, muat ulang halaman ini.') + ' Timer sesi aktif tetap berjalan.';
-                    guardDialog.querySelector('button').hidden = !alive;
-                    if (!guardDialog.open) guardDialog.showModal();
-                } else guardDialog.close();
-            }
-            window.addEventListener('eduva-connected', () => { lastGuard = Date.now(); updateGuard(); });
-            window.addEventListener('eduva-finished', () => {
-                examFinished = true;
-                guardDialog.close();
-                document.getElementById('guard-state').textContent = 'Pengawasan selesai';
-            });
-            document.addEventListener('fullscreenchange', updateGuard);
-            setInterval(updateGuard, 1000);
-        </script>
+        <style>.guard-paused [data-exam-work] { visibility: hidden; pointer-events: none; }</style>
     @endif
     <!-- Topbar Banner Pengawasan -->
     @if((config('exam.guard') || $quiz->detect_tab_switch))
@@ -178,7 +155,7 @@
                 aria-describedby="monitoring-notice"
                 type="button"
                 @click="startExam()"
-                :disabled="starting || !acknowledged || {{ $canStartRetake || $isStarted ? 'false' : 'true' }}"
+                :disabled="!guardConnected || starting || !acknowledged || {{ $canStartRetake || $isStarted ? 'false' : 'true' }}"
                 class="eduva-btn-primary w-full sm:w-auto px-8 py-3"
             >
                 <template x-if="!starting">
@@ -195,7 +172,7 @@
     </div>
 
     <!-- ================= 2. LEMBAR PENGERJAAN SOAL (SINGLE QUESTION) ================= -->
-    <div class="w-full flex-1 flex flex-col" x-show="started" x-cloak>
+    <div class="w-full flex-1 flex flex-col" data-exam-work x-show="started" x-cloak>
         <!-- Sticky Header Bar -->
         <header class="sm:sticky sm:top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 py-3 px-4 sm:px-8">
             <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -463,6 +440,7 @@
                 attemptSessionId: {{ $examSession?->id ?? 'null' }},
                 accessRestriction: {{ Js::from($examSession?->access_restriction) }},
                 allowResumeAfterThreshold: {{ ($examPolicy['allow_resume_after_threshold'] ?? false) ? 'true' : 'false' }},
+                guardConnected: @js(!config('exam.guard')),
                 acknowledged: false,
                 detectTabSwitch: {{ (config('exam.guard') || $quiz->detect_tab_switch) ? 'true' : 'false' }},
                 threshold: {{ (int) ($examPolicy['threshold'] ?? 3) }},
@@ -660,10 +638,7 @@
                 async startExam() {
                     if (!this.acknowledged) return;
                     @if(config('exam.guard'))
-                    if (!window.guardReady) {
-                        updateGuard();
-                        return;
-                    }
+                    if (!window.guardReady || this.starting) return;
                     @endif
                     @if($examPolicy['fullscreen'])
                     try {
@@ -674,11 +649,21 @@
                     }
                     @endif
                     this.starting = true;
+                    @if(config('exam.guard'))
+                    const proof = await window.guardStartProof();
+                    if (!proof || !window.guardReady || !document.fullscreenElement) {
+                        this.starting = false;
+                        return;
+                    }
+                    @endif
                     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
                     fetch(`/kuis/${this.quizId}/start`, {
                         method: 'POST',
                         headers: {
+                            @if(config('exam.guard'))
+                            'X-Guard-Start': proof,
+                            @endif
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': token,
                             'Accept': 'application/json'

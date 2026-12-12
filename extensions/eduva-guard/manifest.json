@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "EDUVA Guard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAshvvuaXHbav0an/SNIo+hRA7fEEa7sMUBdWhrbSmil9RlaS5o/5hZrf+Uso+vkjlqi7xTnkygmEnFBklRWbdgf7NWTOnxdFXfM98OS0dHgpf4EL5ekPhSMjJfgLsMuv9EDxlHRhwAaxlKIesL9ZrlJHsfOUI+uWsWoHSFWTZmFrLgeUUjapDagbRYobvda+pHoLHwPl5itwWTHxqo7gUCJpcWqUyC8QiT2JEePolUI92jNzFZrl6Uw3//65gCk7GviLqytPYEog2sKk0+6UH6dQwzJLhDEeYdgTwnzuLeVuoIfeIFBpLv9l3MYKSgWbMbzb0fa5yxPWksW8F0/hkswIDAQAB",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -28,5 +28,10 @@
         "bridge.js"
       ]
     }
-  ]
+  ],
+  "externally_connectable": {
+    "matches": [
+      "http://127.0.0.1/*"
+    ]
+  }
 }

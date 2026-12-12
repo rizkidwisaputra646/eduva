@@ -5,6 +5,8 @@ const valid = g => g && Date.now() < g.until;
 
 async function stop() {
   await store.remove(['guard','last']);
+  for (const port of ports) port.disconnect();
+  ports.clear();
   await chrome.action.setBadgeText({text: ''});
 }
 
@@ -33,15 +35,15 @@ async function handle(msg, sender) {
   const response = await fetch(origin+'/guard/verify', {
     method:'POST', credentials:'omit', redirect:'error',
     headers:{'Content-Type':'application/json', Accept:'application/json'},
-    body:JSON.stringify({nonce:msg.nonce, domain:g.live && msg.active ? msg.domain : null})
+    body:JSON.stringify({nonce:msg.nonce, start:msg.start === true, domain:g.live && msg.active ? msg.domain : null})
   });
   if (!response.ok) return;
-  const {active} = await response.json();
+  const {active,proof} = await response.json();
   if (g.live && !active) return stop();
   if ((await state())?.tab !== tab) return;
   await store.set({guard:{...g,live:active,until:Date.now()+16000}});
   await chrome.action.setBadgeText({text:active?'ON':'OK'});
-  return true;
+  return msg.start ? proof : true;
 }
 
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
@@ -76,3 +78,26 @@ async function observe() {
 }
 chrome.tabs.onActivated.addListener(observe);
 chrome.windows.onFocusChanged.addListener(observe);
+
+// The browser closes this port when Guard is disabled or uninstalled.
+const ports = new Set();
+chrome.runtime.onConnectExternal.addListener(port => {
+  const sender = port.sender;
+  if (port.name !== 'exam' || !sender.tab || sender.origin !== origin || sender.frameId !== 0) {
+    port.disconnect();
+    return;
+  }
+  ports.add(port);
+  port.onDisconnect.addListener(() => ports.delete(port));
+  port.onMessage.addListener(async message => {
+    try {
+      const proof = message.nonce
+        ? await handle({type:'pulse', nonce:message.nonce, start:true}, sender)
+        : await handle({type:'check'}, sender);
+      if (!proof) return port.disconnect();
+      port.postMessage(message.nonce ? {proof} : {connected:true});
+    } catch {
+      port.disconnect();
+    }
+  });
+});

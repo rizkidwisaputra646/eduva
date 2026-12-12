@@ -449,7 +449,7 @@ class QuizController extends Controller
 
     public function startSession(Quiz $quiz)
     {
-        GuardController::enforce($quiz);
+        GuardController::requireStartProof($quiz);
         app(ExamMonitoringService::class)->eligible($quiz);
         app(ExamLockdownService::class)->verify(request(), ExamMonitoringService::policy($quiz));
         abort_unless(auth()->user()->role === 'siswa' && $quiz->course->students()->where('users.id', auth()->id())->exists(), 403);

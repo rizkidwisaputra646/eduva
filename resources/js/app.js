@@ -1,3 +1,4 @@
+import { connectGuard } from './exam/guard';
 import './bootstrap';
 import { monitorExam } from './exam/anti-cheat-monitor';
 window.monitorExam = monitorExam;
@@ -66,3 +67,4 @@ Alpine.data('workspace', () => ({
 }));
 
 Alpine.start();
+connectGuard();

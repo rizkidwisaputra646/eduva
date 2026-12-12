@@ -27,6 +27,39 @@ class GuardController extends Controller
         abort_unless(self::ready($quiz), 428, 'Hubungkan kembali EDUVA Guard di Chrome dan muat ulang halaman.');
     }
 
+    public static function requireStartProof(Quiz $quiz): void
+    {
+        if (!config('exam.guard')) {
+            return;
+        }
+        self::enforce($quiz);
+        $key = self::key($quiz).':start';
+        $proof = request()->header('X-Guard-Start', '');
+        $accepted = Cache::lock($key.':lock', 3)->get(function () use ($key, $proof) {
+            if (!$proof || !hash_equals(Cache::get($key, ''), $proof)) {
+                return false;
+            }
+
+            return Cache::forget($key);
+        });
+        abort_unless($accepted, 428, 'Konfirmasi EDUVA Guard diperlukan. Sambungkan ulang lalu coba lagi.');
+    }
+
+    public function disconnect(Quiz $quiz)
+    {
+        $key = self::key($quiz);
+        Cache::lock($key.':grant', 3)->block(2, function () use ($key) {
+            Cache::put($key.':epoch', bin2hex(random_bytes(16)), 60);
+            Cache::forget($key.':start');
+            $id = Cache::pull($key);
+            if ($id) {
+                Cache::forget('guard-live:'.$id);
+            }
+        });
+
+        return response()->noContent();
+    }
+
     public function download(Request $request)
     {
         $origin = $request->getSchemeAndHttpHost();
@@ -34,6 +67,7 @@ class GuardController extends Controller
         $dir = base_path('extensions/eduva-guard/');
         $manifest = json_decode(file_get_contents($dir.'manifest.json'), true, flags: JSON_THROW_ON_ERROR);
         $host = $request->getScheme().'://'.$request->getHost();
+        $manifest['externally_connectable']['matches'] = [$host.'/*'];
         $manifest['host_permissions'] = [$host.'/*'];
         $manifest['content_scripts'][0]['matches'] = [$host.'/kuis/*/kerjakan'];
         $file = tempnam(sys_get_temp_dir(), 'guard');
@@ -56,7 +90,8 @@ class GuardController extends Controller
         $nonce = bin2hex(random_bytes(32));
         $session = $quiz->examSessions()->where('user_id', auth()->id())->latest('id')->first();
         $active = $session && !$session->submitted_at && $session->status === 'in_progress' && !$session->isExpired(0);
-        Cache::put('challenge:'.$nonce, [self::key($quiz), $active ? $session->id : null], 10);
+        $key = self::key($quiz);
+        Cache::put('challenge:'.$nonce, [$key, $active ? $session->id : 0, Cache::get($key.':epoch')], 8);
 
         return response()->json(['nonce' => $nonce, 'active' => $active])->header('Cache-Control', 'no-store');
     }
@@ -66,12 +101,13 @@ class GuardController extends Controller
         abort_unless($request->header('Origin') === 'chrome-extension://okdcoekcjjjopclhibeoeelkgefmjckn', 403);
         $data = $request->validate([
             'nonce' => ['required', 'regex:/^[a-f0-9]{64}$/'],
+            'start' => ['sometimes', 'boolean'],
             'domain' => ['nullable', 'string', 'max:253', 'regex:/^[a-z0-9.-]+$/'],
         ]);
         $nonce = 'challenge:'.$data['nonce'];
         $grant = Cache::lock($nonce.':lock', 3)->get(fn () => Cache::pull($nonce));
         abort_unless($grant, 403);
-        [$key, $id] = $grant;
+        [$key, $id, $epoch] = $grant;
         if ($id) {
             DB::transaction(function () use ($id, $service, $data) {
                 $s = ExamSession::lockForUpdate()->findOrFail($id);
@@ -80,10 +116,20 @@ class GuardController extends Controller
                     $service->log($s, 'GUARD_DOMAIN', ['event_metadata' => ['domain' => $data['domain']], 'counted' => false]);
                 }
             });
-            Cache::put('guard-live:'.$id, true, 16);
         }
-        Cache::put($key, true, 16);
 
-        return response()->json(['active' => (bool) $id]);
+        $proof = !empty($data['start']) ? bin2hex(random_bytes(32)) : null;
+        Cache::lock($key.':grant', 3)->block(2, function () use ($key, $epoch, $id, $proof) {
+            abort_unless(Cache::get($key.':epoch') === $epoch, 409);
+            if ($id) {
+                Cache::put('guard-live:'.$id, true, 8);
+            }
+            Cache::put($key, $id, 8);
+            if ($proof) {
+                Cache::put($key.':start', $proof, 5);
+            }
+        });
+
+        return response()->json(['active' => (bool) $id, 'proof' => $proof])->header('Cache-Control', 'no-store');
     }
 }

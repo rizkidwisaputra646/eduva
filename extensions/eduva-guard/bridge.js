@@ -26,6 +26,6 @@ if (location.origin === 'http://127.0.0.1:8000' && document.querySelector('[data
   });
   window.addEventListener('eduva-finished',()=>send({type:'end'}));
   window.addEventListener('eduva-start',()=>pulse());
-  setInterval(()=>pulse(),4500);
+  setInterval(()=>pulse(),2500);
   pulse();
 }

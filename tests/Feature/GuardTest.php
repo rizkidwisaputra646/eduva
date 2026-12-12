@@ -36,7 +36,10 @@ class GuardTest extends TestCase
         $this->postJson('/guard/verify', compact('nonce'))->assertForbidden();
         $this->postJson('/guard/verify', compact('nonce'), $headers)->assertOk()->assertJson(['active' => false]);
         $this->postJson('/guard/verify', compact('nonce'), $headers)->assertForbidden();
-        $this->postJson("$path/start")->assertOk();
+        $this->postJson("$path/start")->assertStatus(428);
+        $proof = $this->postJson('/guard/verify', ['nonce' => $challenge(), 'start' => true], $headers)->assertOk()->json('proof');
+        $this->postJson("$path/start", [], ['X-Guard-Start' => $proof])->assertOk();
+        $this->postJson("$path/start", [], ['X-Guard-Start' => $proof])->assertStatus(428);
         $session = $quiz->examSessions()->firstOrFail();
         $this->assertTrue($session->policy_snapshot['enabled']);
         $this->assertSame('lock_exam', $session->policy_snapshot['threshold_action']);
@@ -52,7 +55,12 @@ class GuardTest extends TestCase
             ->assertJsonPath('sessions.0.guard', true)
             ->assertJsonPath('events.0.event_metadata.domain', 'example.org');
         $this->actingAs($student)->getJson("/guru/ujian/$quiz->id/monitoring/data")->assertForbidden();
-        $this->travel(18)->seconds();
+        $stale = $challenge();
+        $this->postJson("$path/guard/disconnect")->assertNoContent();
+        $this->postJson('/guard/verify', ['nonce' => $stale], $headers)->assertStatus(409);
+        $this->getJson("$path/soal/0")->assertStatus(428);
+        $this->postJson('/guard/verify', ['nonce' => $challenge()], $headers)->assertOk();
+        $this->travel(9)->seconds();
         $this->getJson("$path/soal/0")->assertStatus(428);
         $nonce = $challenge();
         $session->update(['submitted_at' => now(), 'status' => 'submitted']);

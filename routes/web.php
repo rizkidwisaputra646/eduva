@@ -16,6 +16,7 @@ Route::post('/guard/verify', [GuardController::class, 'verify'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/guard/download', [GuardController::class, 'download'])->name('guard.download');
+    Route::post('/kuis/{quiz}/guard/disconnect', [GuardController::class, 'disconnect'])->middleware('throttle:30,1');
     Route::post('/kuis/{quiz}/guard', [GuardController::class, 'challenge'])->middleware('throttle:60,1');
     Route::get('/guru/ujian/{quiz}/monitoring/stream', [\App\Http\Controllers\ExamMonitoringController::class,'stream'])->middleware('throttle:60,1');
     Route::post('/guru/ujian/{quiz}/monitoring/accommodation/{session}', [\App\Http\Controllers\ExamMonitoringController::class,'accommodation']);
