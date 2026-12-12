@@ -48,18 +48,42 @@
             <span x-text="error"></span>
         </div>
 
-        <!-- Ringkasan Monitoring -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            <template x-for="[key,label] in Object.entries({enrolled:'Total Peserta',active:'Sedang Mengerjakan',not_started:'Belum Mulai',submitted:'Sudah Mengumpulkan',online:'Online',offline:'Offline',focus_lost:'Kehilangan Fokus',critical:'Mencapai Batas',incidents:'Total Insiden',auto_submitted:'Dikumpulkan Otomatis'})">
-                <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" x-text="label"></p>
-                    <strong class="text-2xl font-bold text-slate-900 mt-1 block" x-text="metrics[key] ?? 0"></strong>
+        @php($policy = \App\Services\ExamMonitoringService::policy($quiz))
+        <div x-show="notice" x-cloak role="status" class="flex items-center justify-between gap-3 rounded-xl p-4 bg-amber-50 text-amber-800 text-sm">
+            <strong x-text="notice"></strong><button @click="notice=''" class="underline">Tutup</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+            <template x-for="[key,label] in Object.entries({enrolled:'Peserta',active:'Sedang ujian',submitted:'Dikumpulkan',critical:'Mencapai batas',incidents:'Insiden aktif'})" :key="key">
+                <div class="eduva-card p-4">
+                    <p class="text-xs text-gray-500 font-medium" x-text="label"></p>
+                    <strong class="text-3xl tabular-nums mt-2 block" :class="metrics[key] && key==='critical' ? 'text-rose-700':'text-gray-900'" x-text="metrics[key] ?? 0"></strong>
                 </div>
             </template>
         </div>
-
-        @php($policy = \App\Services\ExamMonitoringService::policy($quiz))
-            <p class="eduva-card p-4 text-sm">EDUVA Guard wajib di Chrome desktop. Layar penuh dan pembatasan clipboard aktif. Tiga pelanggaran mengunci ujian sampai guru meninjau.</p>
+        <details class="eduva-card p-4 text-sm">
+            <summary class="cursor-pointer font-medium">Rincian kehadiran dan aktivitas</summary>
+            <dl class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
+                <template x-for="[key,label] in Object.entries({not_started:'Belum mulai',online:'Online',offline:'Offline',focus_lost:'Kehilangan fokus',auto_submitted:'Dikumpulkan otomatis'})" :key="key">
+                    <div>
+                        <dt class="text-xs text-gray-500" x-text="label"></dt>
+                        <dd class="text-xl tabular-nums font-bold" x-text="metrics[key] ?? 0"></dd>
+                    </div>
+                </template>
+            </dl>
+        </details>
+        <div class="flex gap-4 flex-wrap items-center justify-between">
+            <div>
+                <h2 class="text-lg font-bold">Ruang pengawasan</h2>
+                <p class="text-xs text-gray-500 mt-1">EDUVA Guard wajib &middot; Terkunci setelah {{ $policy['threshold'] }} pelanggaran</p>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center text-xs">
+                <button :aria-pressed="guardFilter" @click="guardFilter=!guardFilter" class="rounded-lg py-2 px-3" :class="guardFilter?'bg-amber-100 text-amber-800':'bg-white text-gray-600'">Guard terputus (<span x-text="rows.filter(r=>r.status==='in_progress'&&!r.guard).length"></span>)</button>
+                <div class="hidden md:flex gap-1 rounded-xl p-1 bg-gray-100">
+                    <button class="py-2 px-4 rounded-lg" :class="!grid && 'bg-primary text-white'" :aria-pressed="!grid" @click="grid=false">Tabel</button>
+                    <button class="py-2 px-4 rounded-lg" :class="grid && 'bg-primary text-white'" :aria-pressed="grid" @click="grid=true">Kartu</button>
+                </div>
+            </div>
+        </div>
 
         <!-- Filter & Pencarian -->
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -93,17 +117,17 @@
         </div>
 
         <!-- Tabel Monitoring Siswa -->
-        <div class="overflow-x-auto bg-white border border-slate-200/80 rounded-2xl shadow-xs">
-            <div class="md:hidden divide-y divide-slate-100">
+        <div class="overflow-x-auto">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" :class="!grid && 'md:hidden'">
                 <template x-for="row in filtered" :key="row.id">
-                    <article class="p-4 space-y-3 text-xs">
+                    <article class="eduva-card p-5 space-y-4 text-xs">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <strong class="block break-words text-sm text-slate-900" x-text="row.name"></strong>
                                 <span class="text-slate-500 font-mono" x-text="row.identity"></span>
                                 <span class="text-slate-500 block" x-show="row.attempt_number" x-text="'Percobaan #' + row.attempt_number"></span>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full font-semibold" :class="row.status === 'submitted' ? 'bg-emerald-50 text-emerald-700' : (row.status === 'in_progress' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600')" x-text="row.status"></span>
+                            <span class="px-2.5 py-1 rounded-full font-semibold" :class="tone(row)" x-text="state(row)"></span>
                         </div>
                         <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-slate-600">
                             <div><dt class="text-slate-400">Kelas</dt><dd class="break-words" x-text="row.class"></dd></div>
@@ -112,7 +136,7 @@
                             <div><dt class="text-slate-400">Insiden / Risiko</dt><dd><strong x-text="row.count"></strong> / {{ $policy['threshold'] }} <span class="capitalize" x-text="row.risk"></span></dd></div>
                         </dl>
                         <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-3 font-semibold">
-                            <button type="button" class="text-primary" @click="student=String(row.id);refresh(true)">Detail</button>
+                            <button type="button" class="text-primary" @click="selectStudent(row.id)">Detail</button>
                             <button type="button" class="text-emerald-700" x-show="row.access_restriction && row.session_id" @click="actionRow=row;actionType='release';note=''">Buka Akses</button>
                             <button type="button" class="text-rose-600" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='end';note=''">Akhiri</button>
                             <span x-show="row.status==='in_progress'" class="text-xs font-semibold" :class="row.guard ? 'text-green-700' : 'text-amber-700'" x-text="row.guard ? 'Guard aktif' : 'Guard terputus'"></span>
@@ -120,7 +144,7 @@
                     </article>
                 </template>
             </div>
-            <table class="hidden md:table min-w-[900px] w-full text-xs text-left">
+            <table x-show="!grid" class="bg-white rounded-2xl overflow-hidden hidden md:table min-w-[900px] w-full text-xs text-left">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
                     <tr>
                         <th class="p-3.5">Siswa / NIM</th>
@@ -143,8 +167,7 @@
                             <td class="p-3.5 text-slate-700" x-text="row.class"></td>
                             <td class="p-3.5">
                                 <span class="px-2.5 py-0.5 rounded-full font-semibold"
-                                    :class="row.status === 'submitted' ? 'bg-emerald-50 text-emerald-700' : (row.status === 'in_progress' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600')"
-                                    x-text="row.status"></span>
+                                    :class="tone(row)" x-text="state(row)"></span>
                             </td>
                             <td class="p-3.5">
                                 <span class="font-semibold text-slate-800" x-text="row.connection"></span>
@@ -157,7 +180,7 @@
                                 <p class="font-semibold capitalize" :class="row.risk==='critical' ? 'text-rose-600' : (row.risk==='warning' ? 'text-amber-600' : 'text-emerald-600')" x-text="row.risk"></p>
                             </td>
                             <td class="p-3.5 text-right space-x-2">
-                                <button type="button" class="text-primary hover:underline font-semibold" @click="student=String(row.id);refresh(true)">Detail</button>
+                                <button type="button" class="text-primary hover:underline font-semibold" @click="selectStudent(row.id)">Detail</button>
                                 <button type="button" class="text-emerald-700 hover:underline font-semibold" x-show="row.access_restriction && row.session_id" @click="actionRow=row;actionType='release';note=''">Buka Akses</button>
                                 <button type="button" class="text-rose-600 hover:underline font-semibold" x-show="row.status==='in_progress'" @click="actionRow=row;actionType='end';note=''">Akhiri</button>
                             <span x-show="row.status==='in_progress'" class="text-xs font-semibold" :class="row.guard ? 'text-green-700' : 'text-amber-700'" x-text="row.guard ? 'Guard aktif' : 'Guard terputus'"></span>
@@ -170,10 +193,10 @@
         </div>
 
         <!-- Incident Timeline -->
-        <section class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 space-y-4">
+        <section x-ref="timeline" class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                <h2 class="font-bold text-base text-slate-900">Incident Timeline Aktivitas Siswa</h2>
-                <button type="button" class="text-xs font-semibold text-primary hover:underline" @click="student='';refresh(true)">Tampilkan Semua Siswa</button>
+                <h2 class="font-bold text-base text-slate-900">Riwayat aktivitas</h2>
+                <button type="button" class="text-xs font-semibold text-primary hover:underline" @click="selectStudent('')">Tampilkan Semua Siswa</button>
             </div>
 
             <template x-if="selectedStudent">
@@ -184,14 +207,20 @@
                 </div>
             </template>
 
-            <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" x-model="domainsOnly"> Hanya domain aktif
-            </label>
-            <p x-show="domainsOnly" class="text-xs text-gray-500">Guard hanya mencatat nama domain. Alamat halaman dan kata pencarian tidak disimpan.</p>
-            <p x-show="domainsOnly && !events.some(e => e.event_type === 'GUARD_DOMAIN')" class="text-sm">Tidak ada domain pada log yang dimuat.</p>
+            <div class="flex flex-wrap gap-2">
+                <input class="eduva-input flex-1 min-w-[180px]" type="search" aria-label="Cari aktivitas" x-model="query" placeholder="Cari siswa, aktivitas, atau domain...">
+                <select class="eduva-input sm:max-w-xs" aria-label="Jenis aktivitas" x-model="category">
+                    <option value="">Semua aktivitas</option>
+                    <option value="counted">Pelanggaran dihitung</option>
+                    <option value="domain">Hanya domain aktif</option>
+                    <option value="guard">Guard dan koneksi</option>
+                    <option value="notes">Klarifikasi siswa</option>
+                </select>
+            </div>
+            <p class="text-xs text-gray-500">Pencarian mencakup log yang sudah dimuat. Guard hanya menyimpan nama domain, tanpa alamat halaman lengkap.</p>
             <div class="divide-y divide-slate-100">
-                <template x-for="event in events" :key="event.id">
-                    <article x-show="!domainsOnly || event.event_type === 'GUARD_DOMAIN'" class="py-3 flex justify-between gap-3 text-xs">
+                <template x-for="event in visibleEvents" :key="event.id">
+                    <article :class="event.counted ? 'border-l-4 border-amber-300 pl-3' : 'pl-4'" class="py-3 flex justify-between gap-3 text-xs">
                         <div class="min-w-0 break-words">
                             <div class="flex flex-wrap items-center gap-2">
                                 <strong class="text-slate-900" x-text="event.user.name"></strong>
@@ -200,10 +229,11 @@
                             </div>
                             <p class="mt-1 text-[11px] text-slate-500" x-show="event.exam_session" x-text="'Percobaan #' + event.exam_session.attempt_number + ' · Sesi #' + event.exam_session_id"></p>
                             <p class="mt-1 text-slate-700">
-                                <span class="font-semibold" x-text="event.event_type === 'GUARD_DOMAIN' ? 'Domain aktif' : event.event_type === 'TEACHER_RELEASE_RESTRICTION' ? 'Akses dibuka kembali' : event.event_type"></span> &bull;
-                                <span x-text="event.counted ? 'Insiden dihitung' : 'Raw event / informasi'"></span> &bull;
+                                <span class="font-semibold" x-text="labels[event.event_type] || event.event_type"></span> &bull;
+                                <span x-text="event.counted ? 'Insiden dihitung' : 'Informasi'"></span> &bull;
                                 <span class="capitalize" x-text="event.severity"></span>
                             </p>
+                            <p x-show="event.event_type === 'STUDENT_NOTE'" class="mt-2 text-sm whitespace-pre-line" x-text="event.event_metadata?.clarification"></p>
                             <strong x-show="event.event_type === 'GUARD_DOMAIN'" class="block mt-2 text-sm text-primary break-all" x-text="event.event_metadata?.domain"></strong>
                             <p x-show="event.event_type === 'TEACHER_RELEASE_RESTRICTION' && event.event_metadata?.previous_count != null" class="mt-1 text-slate-600" x-text="'Hitungan pelanggaran direset dari ' + event.event_metadata?.previous_count + ' ke 0'"></p>
                             <p class="text-slate-500 mt-0.5" x-show="event.duration_ms!==null">Durasi tidak aktif: <strong x-text="(event.duration_ms/1000).toFixed(1)"></strong> detik</p>
@@ -217,7 +247,7 @@
             </div>
 
             <button type="button" class="eduva-btn-secondary text-xs py-1.5 px-3" x-show="more" :disabled="loading" @click="refresh(false,true)">Muat kejadian lebih lama</button>
-            <p class="text-xs text-slate-500 text-center py-4" x-show="events.length===0">Belum ada kejadian tercatat.</p>
+            <p class="text-xs text-slate-500 text-center py-4" x-show="!visibleEvents.length">Tidak ada kejadian yang cocok.</p>
         </section>
 
         <!-- Modal Review / Akhiri / Akomodasi -->

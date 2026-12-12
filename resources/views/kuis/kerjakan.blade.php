@@ -25,7 +25,7 @@
         <dialog id="guard-block" class="m-auto rounded-2xl bg-white text-gray-900 p-6 max-w-md backdrop:bg-black/70" oncancel="event.preventDefault()">
             <h2 class="text-lg font-bold">Pengerjaan dijeda</h2>
             <p class="my-4" id="guard-help"></p>
-            <a href="{{ route('guard.download') }}" class="block text-primary underline mb-3">Unduh ulang EDUVA Guard 1.2</a>
+            <a href="{{ route('guard.download') }}" class="block text-primary underline mb-3">Unduh ulang EDUVA Guard 1.3</a>
             <button type="button" class="eduva-btn-primary" onclick="document.documentElement.requestFullscreen()">Kembali ke layar penuh</button>
         </dialog>
         <style>.guard-paused [data-exam-work] { visibility: hidden; pointer-events: none; }</style>
@@ -381,7 +381,7 @@
         </div>
     </div>
 
-    <div x-show="accessRestriction" x-cloak class="fixed inset-0 z-[250] min-h-screen flex items-center justify-center bg-slate-950/95 p-5 text-center" role="alertdialog" aria-modal="true">
+    <div x-show="accessRestriction" x-cloak class="fixed inset-0 z-[250] overflow-y-auto min-h-screen flex items-center justify-center bg-slate-950/95 p-5 text-center" role="alertdialog" aria-modal="true">
         <div class="max-w-lg w-full rounded-3xl border border-white/10 bg-white p-8 shadow-2xl">
             <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl"
                 :class="accessRestriction === 'locked' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'">
@@ -401,6 +401,17 @@
             <p x-show="accessRestriction === 'locked' || !allowResumeAfterThreshold" class="mt-5 text-xs font-medium text-slate-600">
                 Akses dihentikan oleh kebijakan ujian. Hubungi guru untuk meminta peninjauan atau membuka kembali sesi.
             </p>
+            <div x-data="{message:'', sending:false, response:''}" class="mt-4 text-left">
+                <label class="text-sm">Klarifikasi untuk guru
+                    <textarea class="eduva-input mt-1" maxlength="1000" rows="2" x-model="message" placeholder="Jelaskan kejadian saat ujian..."></textarea>
+                </label>
+                <button class="eduva-btn-secondary mt-2" type="button" :disabled="sending || !message.trim()" @click="sending=true;
+                    fetch('/kuis/{{ $quiz->id }}/monitoring/clarify',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify({note:message})})
+                    .then(r=>{if(!r.ok)throw Error();message='';response='Klarifikasi terkirim ke guru.'})
+                    .catch(()=>response='Gagal mengirim. Periksa akses dan koneksi sebelum mencoba lagi.')
+                    .finally(()=>sending=false)">Kirim klarifikasi</button>
+                <p role="status" x-text="response" class="text-xs mt-2"></p>
+            </div>
             <button type="button" class="eduva-btn-primary mt-4" @click="location.reload()">Periksa akses kembali</button>
             <a href="{{ route('kelas.show', $quiz->course_id) }}" class="mt-4 inline-flex text-xs font-semibold text-primary hover:underline">Kembali ke kelas</a>
         </div>

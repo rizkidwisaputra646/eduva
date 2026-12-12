@@ -30,6 +30,20 @@ async function refresh() {
   const status = await send('status');
   if (busy) return;
   el('site').textContent = status.site ? new URL(status.site).host : guardServer.host;
+  const {exam,verified,connected} = status;
+  el('exam').hidden = !connected || !exam;
+  if (connected && exam) {
+    el('title').textContent = exam.title;
+    const age = Math.max(0,Math.floor((Date.now()-verified)/1000));
+    const seconds = Math.max(0,Math.floor(exam.remaining)-age);
+    el('time').textContent = exam.remaining == null ? 'Siap' : exam.remaining < 0 ? 'Bebas'
+      : Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0');
+    el('time').classList.toggle('urgent',exam.remaining > 0 && seconds <= 300);
+    el('count').textContent = exam.count + ' / ' + exam.limit;
+    el('count').classList.toggle('urgent',exam.count > 0);
+    el('sync').textContent = age + ' dtk lalu';
+    el('update').hidden = exam.version === chrome.runtime.getManifest().version;
+  }
   if (status.enabled && status.error) {
     show('off','Koneksi gagal',status.error + ' Tekan daya untuk memutuskan.',true);
   } else if (status.connected) {

@@ -1,6 +1,6 @@
 # EDUVA Guard untuk Chrome desktop
 
-Ekstensi Manifest V3 versi 1.2.1 ini digunakan bersama aplikasi Laravel di repositori yang sama.
+Ekstensi Manifest V3 versi 1.3.0 ini digunakan bersama aplikasi Laravel di repositori yang sama.
 Versi pengembangan memakai Chrome 116 atau lebih baru dan pemasangan manual.
 Gunakan HTTPS pada server sekolah. Untuk pengembangan lokal, jalankan EDUVA di
 http://127.0.0.1:8000. Aktifkan ekstensi ZIP PHP dan cache Laravel persisten

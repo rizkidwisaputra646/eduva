@@ -15,6 +15,22 @@ use Illuminate\Support\Facades\DB;
 
 class ExamMonitoringController extends Controller
 {
+    public function clarify(Request $request, Quiz $quiz, ExamMonitoringService $service)
+    {
+        $data = $request->validate(['note' => 'required|string|max:1000']);
+        $session = $service->session($quiz);
+        DB::transaction(function () use ($session, $service, $data) {
+            $locked = ExamSession::lockForUpdate()->findOrFail($session->id);
+            abort_unless($locked->access_restriction && !$locked->submitted_at && !$locked->isExpired(0), 409);
+            $service->log($locked, 'STUDENT_NOTE', [
+                'event_metadata' => ['clarification' => $data['note']],
+                'counted' => false,
+            ]);
+        });
+
+        return response()->noContent();
+    }
+
     public function claim(Request $r, Quiz $quiz, ExamMonitoringService $service)
     {
         $d = $r->validate(['instance_id' => 'required|uuid']);
@@ -295,7 +311,8 @@ class ExamMonitoringController extends Controller
         $reviews = DB::table('exam_monitoring_reviews')->whereIn('exam_log_id', $logs->pluck('id'))->get()->groupBy('exam_log_id');
         $sessions = ExamSession::where('quiz_id', $quiz->id)->when($r->filled('student'), fn ($q) => $q->where('user_id', $r->integer('student')))->with('user')->get();
         if (in_array($r->query('format'), ['print', 'pdf'])) {
-            return view('kuis.monitoring-report', compact('quiz', 'logs', 'reviews', 'sessions'));
+            $findings = app(\App\Services\ExamInsights::class)->report($quiz, $sessions);
+            return view('kuis.monitoring-report', compact('quiz', 'logs', 'reviews', 'sessions', 'findings'));
         }
         $headers = ['Ujian', 'Kelas', 'Siswa', 'Identitas', 'Percobaan', 'Attempt ID', 'Waktu server', 'Jenis kejadian', 'Domain', 'Insiden ID', 'Dihitung', 'Severity', 'Durasi ms', 'Review', 'Catatan guru'];
         $rows = $logs->map(fn ($l) => [$quiz->title, $quiz->course->title, $l->user->name, $l->user->identity_number, $l->examSession?->attempt_number, $l->exam_session_id, $l->created_at->toIso8601String(), $l->event_type, $l->event_metadata['domain'] ?? '', $l->incident_id, $l->counted ? 'Ya' : 'Tidak', $l->severity, $l->duration_ms, $l->review_status, collect($reviews->get($l->id, []))->map(fn ($v) => $v->status.': '.$v->note)->implode(' | ')])->all();

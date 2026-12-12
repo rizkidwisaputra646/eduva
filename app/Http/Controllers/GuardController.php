@@ -54,6 +54,11 @@ class GuardController extends Controller
             $id = Cache::pull($key);
             if ($id) {
                 Cache::forget('guard-live:'.$id);
+                $session = ExamSession::find($id);
+                if ($session && !$session->submitted_at && !$session->isExpired(0)) {
+                    Cache::put('guard-off:'.$id, now()->timestamp, 86400);
+                    app(ExamMonitoringService::class)->log($session, 'GUARD_OFF');
+                }
             }
         });
 
@@ -95,7 +100,13 @@ class GuardController extends Controller
         $key = self::key($quiz);
         Cache::put('challenge:'.$nonce, [$key, $active ? $session->id : 0, Cache::get($key.':epoch')], 8);
 
-        return response()->json(['nonce' => $nonce, 'active' => $active])->header('Cache-Control', 'no-store');
+        return response()->json(['nonce' => $nonce, 'active' => $active, 'exam' => [
+            'title' => $quiz->title,
+            'remaining' => $active ? $session->remaining_seconds : null,
+            'count' => $active ? (int) $session->violation_count : 0,
+            'limit' => ExamMonitoringService::policy($quiz)['threshold'],
+            'version' => '1.3.0',
+        ]])->header('Cache-Control', 'no-store');
     }
 
     public function verify(Request $request, ExamMonitoringService $service)
@@ -110,20 +121,24 @@ class GuardController extends Controller
         $grant = Cache::lock($nonce.':lock', 3)->get(fn () => Cache::pull($nonce));
         abort_unless($grant, 403);
         [$key, $id, $epoch] = $grant;
-        if ($id) {
-            DB::transaction(function () use ($id, $service, $data) {
-                $s = ExamSession::lockForUpdate()->findOrFail($id);
-                abort_if($s->submitted_at || $s->status !== 'in_progress' || $s->isExpired(0), 409);
-                if (!empty($data['domain'])) {
-                    $service->log($s, 'GUARD_DOMAIN', ['event_metadata' => ['domain' => $data['domain']], 'counted' => false]);
-                }
-            });
-        }
-
         $proof = !empty($data['start']) ? bin2hex(random_bytes(32)) : null;
-        Cache::lock($key.':grant', 3)->block(2, function () use ($key, $epoch, $id, $proof) {
+        Cache::lock($key.':grant', 3)->block(2, function () use ($key, $epoch, $id, $proof, $service, $data) {
             abort_unless(Cache::get($key.':epoch') === $epoch, 409);
             if ($id) {
+                DB::transaction(function () use ($id, $service, $data) {
+                    $session = ExamSession::lockForUpdate()->findOrFail($id);
+                    abort_if($session->submitted_at || $session->status !== 'in_progress' || $session->isExpired(0), 409);
+                    $disconnected = Cache::get('guard-off:'.$id);
+                    if (!Cache::has('guard-live:'.$id)) {
+                        $service->log($session, 'GUARD_ON', [
+                            'duration_ms' => $disconnected ? max(0, now()->timestamp - $disconnected) * 1000 : null,
+                        ]);
+                    }
+                    if (!empty($data['domain'])) {
+                        $service->log($session, 'GUARD_DOMAIN', ['event_metadata' => ['domain' => $data['domain']], 'counted' => false]);
+                    }
+                });
+                Cache::forget('guard-off:'.$id);
                 Cache::put('guard-live:'.$id, true, 8);
             }
             Cache::put($key, $id, 8);

@@ -17,7 +17,7 @@ async function handle(msg, sender) {
     if (msg.type === 'status') {
       const enabled = !!valid(g);
       const connected = enabled && Date.now() - g.verified < 7500;
-      return {enabled, connected, live: connected && g.live, site: g?.site, tab: g?.tab, error: g?.error};
+      return {enabled, connected, live: connected && g.live, exam:g?.exam, verified:g?.verified, site: g?.site, tab: g?.tab, error: g?.error};
     }
     return;
   }
@@ -51,7 +51,7 @@ async function handle(msg, sender) {
   const {active,proof} = await response.json();
   if (g.live && !active) return stop();
   if ((await state())?.tab !== tab) return;
-  await store.set({guard:{...g,live:active,error:null,verified:Date.now(),until:Date.now()+16000}});
+  await store.set({guard:{...g,exam:msg.exam ?? g.exam,live:active,error:null,verified:Date.now(),until:Date.now()+16000}});
   await chrome.action.setBadgeText({text:active?'ON':'OK'});
   return msg.start ? proof : true;
 }

@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/kuis/{quiz}/monitoring/upload', [\App\Http\Controllers\ExamMonitoringController::class,'upload'])->middleware('throttle:30,1');
     Route::post('/guru/ujian/{quiz}/monitoring/end/{session}', [\App\Http\Controllers\ExamMonitoringController::class,'end']);
     Route::post('/kuis/{quiz}/monitoring/events', [\App\Http\Controllers\ExamMonitoringController::class,'event'])->middleware('throttle:120,1');
+    Route::post('/kuis/{quiz}/monitoring/clarify', [\App\Http\Controllers\ExamMonitoringController::class, 'clarify'])->middleware('throttle:3,1');
     Route::get('/kuis/{quiz}/monitoring/state', [\App\Http\Controllers\ExamMonitoringController::class,'state']);
     Route::post('/kuis/{quiz}/monitoring/resume', [\App\Http\Controllers\ExamMonitoringController::class,'resume']);
     Route::post('/guru/ujian/{quiz}/monitoring/settings', [\App\Http\Controllers\ExamMonitoringController::class,'settings']);

@@ -32,6 +32,11 @@ footer{align-items:flex-start;margin:16px 21px 19px;color:#b7bfb5;font-size:12px
 footer svg{flex:none;margin-top:2px}
 #reload{margin:0 0 14px;background:transparent;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){#power,#power:before{animation:none!important;transition:none}}
+#exam{padding:12px 0 0;text-align:left}#title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#metrics{display:flex;justify-content:space-between;color:#b7bfb5;font-size:12px;margin-top:8px}
+#metrics b{display:block;color:#f4f5ef;font:600 15px/1.6 "Segoe UI";font-variant-numeric:tabular-nums}
+#metrics b.urgent,#update{color:#ffbe82}
+#update{font-size:12px}
 </style>
 </head>
 <body data-state="wait">
@@ -51,6 +56,15 @@ EDUVA Guard <span id="version"></span>
 <div class="site">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
 <span id="site">EDUVA</span><span id="dot"></span>
+</div>
+<div id="exam" hidden>
+<strong id="title"></strong>
+<div id="metrics">
+<span>Sisa waktu<b id="time"></b></span>
+<span>Peringatan<b id="count"></b></span>
+<span>Sinkronisasi<b id="sync"></b></span>
+</div>
+<span id="update" hidden>Versi baru tersedia. Unduh di halaman ujian.</span>
 </div>
 </main>
 <footer>

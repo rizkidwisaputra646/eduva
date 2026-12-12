@@ -15,8 +15,8 @@ if (!globalThis.eduvaGuardLoaded && guardOrigins.has(location.origin) && documen
           ? 'Sesi login habis. Masuk lagi ke EDUVA.'
           : 'Server menolak koneksi (' + res.status + '). Periksa jadwal dan akses ujian.');
       }
-      const {nonce,active} = await res.json();
-      if (await send({type:'pulse',nonce,active,domain})) {
+      const {nonce,active,exam} = await res.json();
+      if (await send({type:'pulse',nonce,active,exam,domain})) {
         window.dispatchEvent(new Event('eduva-connected'));
         if (document.querySelector('[data-guard="setup"]')) location.reload();
       }

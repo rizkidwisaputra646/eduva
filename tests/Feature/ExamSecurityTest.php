@@ -49,6 +49,30 @@ class ExamSecurityTest extends TestCase
         $this->actingAs($this->student);
     }
 
+    public function test_essay_findings_compare_peers_but_only_report_selected_sessions(): void
+    {
+        $peer = $this->session->replicate();
+        $peer->user_id = User::factory()->create(['role' => 'siswa'])->id;
+        foreach ([$this->session, $peer] as $session) {
+            $session->forceFill(['status' => 'submitted', 'submitted_at' => now()->addMinutes(5)])->save();
+            Submission::create([
+                'exam_session_id' => $session->id,
+                'quiz_id' => $this->quiz->id,
+                'user_id' => $session->user_id,
+                'attempt_number' => 1,
+                'score' => 80,
+                'answers' => [
+                    ['type' => 'essay', 'question_id' => 1, 'text_answer' => implode(' ', range(1, 20))],
+                    ['type' => 'essay', 'question_id' => 2, 'text_answer' => implode(' ', range(1, 19))],
+                ],
+            ]);
+        }
+        $result = app(\App\Services\ExamInsights::class)->report($this->quiz, collect([$this->session]));
+        $this->assertSame([$this->session->id], array_keys($result));
+        $this->assertCount(1, $result[$this->session->id]);
+        $this->assertStringContainsString('100%', $result[$this->session->id][0]);
+    }
+
     private function event(string $type, array $extra = [])
     {
         return $this->postJson($this->base.'/monitoring/events', array_merge(['event_uuid' => (string) Str::uuid(), 'event_type' => $type, 'instance_id' => $this->instance], $extra));
@@ -122,6 +146,8 @@ class ExamSecurityTest extends TestCase
             ->assertJsonPath('access_restriction', 'locked');
         $this->postJson($this->base.'/autosave', ['answers' => []])->assertStatus(423);
 
+        $this->postJson($this->base.'/monitoring/clarify', ['note' => 'Layar berpindah'])->assertNoContent();
+        $this->assertDatabaseHas('exam_logs', ['event_type' => 'STUDENT_NOTE', 'exam_session_id' => $this->session->id]);
         $this->actingAs($this->teacher)->postJson('/guru/ujian/'.$this->quiz->id.'/monitoring/release/'.$this->session->id, [
             'note' => 'Siswa sudah diverifikasi',
         ])->assertOk();
