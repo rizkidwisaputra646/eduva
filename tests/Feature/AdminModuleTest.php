@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityLog;
+use App\Models\AcademicYear;
 use App\Models\Course;
+use App\Models\SchoolClass;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\ExcelService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -147,10 +150,41 @@ class AdminModuleTest extends TestCase
 
     public function test_bulk_user_import_template_and_preview_validation(): void
     {
+        $this->actingAs($this->admin)
+            ->get(route('admin.users.import'))
+            ->assertOk()
+            ->assertSee('Tahun Ajaran Penempatan Siswa');
+
         // 1. Unduh Template Default (Excel .xlsx)
         $templateRes = $this->actingAs($this->admin)->get(route('admin.users.import.template'));
         $templateRes->assertStatus(200);
         $this->assertEquals('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $templateRes->headers->get('content-type'));
+
+        $templatePath = tempnam(sys_get_temp_dir(), 'eduva_template_test_');
+        $this->assertNotFalse($templatePath);
+        $excelService = new ExcelService();
+        $this->assertTrue($excelService->generateTemplateXlsx($templatePath));
+        $templateRows = $excelService->readXlsx($templatePath);
+        $this->assertSame(['nama', 'nomor_identitas', 'peran', 'email', 'kelas'], $templateRows[0]);
+        $this->assertSame('guru', $templateRows[4][2]);
+        $this->assertSame('', $templateRows[4][4] ?? '');
+        $templateZip = new \ZipArchive();
+        $this->assertSame(true, $templateZip->open($templatePath));
+        $this->assertStringNotContainsString('<si><t></t></si>', $templateZip->getFromName('xl/sharedStrings.xml'));
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml',
+            $templateZip->getFromName('[Content_Types].xml')
+        );
+        $templateSheet = $templateZip->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertStringContainsString('<pane ySplit="1" topLeftCell="A2"', $templateSheet);
+        $this->assertStringContainsString('<col min="4" max="4" width="30"', $templateSheet);
+        $this->assertStringContainsString('<c r="E5" s="3"/>', $templateSheet);
+        $this->assertStringContainsString('Target="../tables/table1.xml"', $templateZip->getFromName('xl/worksheets/_rels/sheet1.xml.rels'));
+        $this->assertStringContainsString('<autoFilter ref="A1:E5"/>', $templateZip->getFromName('xl/tables/table1.xml'));
+        $this->assertStringContainsString('TableStyleMedium2', $templateZip->getFromName('xl/tables/table1.xml'));
+        $this->assertStringContainsString('FF1F4E78', $templateZip->getFromName('xl/styles.xml'));
+        $templateZip->close();
+        @unlink($templatePath);
 
         // Unduh Template Format CSV
         $templateCsvRes = $this->actingAs($this->admin)->get(route('admin.users.import.template', ['format' => 'csv']));
@@ -158,7 +192,6 @@ class AdminModuleTest extends TestCase
         $this->assertEquals('text/csv; charset=UTF-8', $templateCsvRes->headers->get('content-type'));
 
         // 2. Upload file Excel (.xlsx) yang di-generate via ExcelService
-        $excelService = new \App\Services\ExcelService();
         $tmpExcelPath = tempnam(sys_get_temp_dir(), 'test_users_') . '.xlsx';
         $excelService->createXlsx(
             ['nama', 'nomor_identitas', 'peran', 'email'],
@@ -206,6 +239,73 @@ class AdminModuleTest extends TestCase
 
         if (file_exists($tmpExcelPath)) {
             @unlink($tmpExcelPath);
+        }
+    }
+
+    public function test_user_import_only_resolves_classes_inside_selected_academic_year(): void
+    {
+        $oldYear = AcademicYear::create([
+            'name' => '2025/2026',
+            'semester' => 'Genap',
+            'is_active' => false,
+            'status' => 'archived',
+        ]);
+        $targetYear = AcademicYear::create([
+            'name' => '2026/2027',
+            'semester' => 'Ganjil',
+            'is_active' => true,
+            'status' => 'active',
+        ]);
+        SchoolClass::create([
+            'academic_year_id' => $oldYear->id,
+            'name' => '7A',
+            'level' => '7',
+            'section' => 'A',
+            'status' => 'active',
+        ]);
+        $targetClass = SchoolClass::create([
+            'academic_year_id' => $targetYear->id,
+            'name' => '7A',
+            'level' => '7',
+            'section' => 'A',
+            'status' => 'active',
+        ]);
+
+        $path = tempnam(sys_get_temp_dir(), 'import_year_test_');
+        $this->assertNotFalse($path);
+        (new ExcelService())->createXlsx(
+            ['nama', 'nomor_identitas', 'peran', 'email', 'kelas'],
+            [['Siswa Tahun Baru', '202601700', 'siswa', 'tahunbaru@eduva.test', '7A']],
+            $path
+        );
+
+        $preview = $this->actingAs($this->admin)->post(route('admin.users.import.preview'), [
+            'academic_year_id' => $targetYear->id,
+            'file' => new UploadedFile(
+                $path,
+                'siswa_baru.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+
+        $preview->assertRedirect(route('admin.users.import'));
+        $previewData = session('admin_import_preview');
+        $this->assertSame(1, $previewData['valid_count']);
+        $this->assertSame($targetYear->id, $previewData['valid_rows'][0]['academic_year_id']);
+        $this->assertSame($targetClass->id, $previewData['valid_rows'][0]['school_class_id']);
+
+        $this->actingAs($this->admin)->post(route('admin.users.import.confirm'))->assertRedirect(route('admin.users.index'));
+        $student = User::where('identity_number', '202601700')->firstOrFail();
+        $this->assertDatabaseHas('student_class_histories', [
+            'user_id' => $student->id,
+            'school_class_id' => $targetClass->id,
+            'academic_year_id' => $targetYear->id,
+            'status' => 'active',
+        ]);
+        if (file_exists($path)) {
+            @unlink($path);
         }
     }
 

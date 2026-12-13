@@ -11,6 +11,9 @@
                 <p class="text-sm text-gray-500 mt-0.5">Kelola rombongan belajar, wali kelas, penempatan siswa, dan tahun ajaran.</p>
             </div>
             <div class="flex items-center gap-2">
+                <a href="{{ route('admin.academic.promotions.index') }}" class="px-3.5 py-2.5 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-xl border border-indigo-100 hover:bg-indigo-100 transition-colors">
+                    Kenaikan Kelas
+                </a>
                 <a href="{{ route('admin.academic.students.index') }}" class="px-3.5 py-2.5 bg-white text-gray-700 text-xs font-semibold rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors shadow-2xs">
                     Penempatan Siswa
                 </a>
@@ -111,7 +114,7 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase {{ $c->level == '12' ? 'bg-amber-50 text-amber-800 border border-amber-200' : ($c->level == '11' ? 'bg-blue-50 text-blue-800 border border-blue-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200') }}">
-                                    Tingkat {{ $c->level ?? '-' }} • {{ $c->department ?? 'Umum' }}
+                                    Tingkat {{ $c->level ?? '-' }} • {{ $c->department ?? 'Umum' }} • Rombel {{ $c->section ?? '-' }}
                                 </span>
                                 <h3 class="text-lg font-bold text-gray-900 mt-2 group-hover:text-primary transition-colors">
                                     <a href="{{ route('admin.academic.classes.show', $c->id) }}">{{ $c->name }}</a>
@@ -209,6 +212,11 @@
                         <label class="block font-semibold text-gray-700 mb-1">Jurusan / Program</label>
                         <input type="text" name="department" placeholder="IPA, IPS, dll" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary text-xs">
                     </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Label Rombel (Opsional)</label>
+                    <input type="text" name="section" placeholder="A, B, 1, 2" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary text-xs">
+                    <p class="mt-1 text-[11px] text-gray-400">Dipakai untuk mengusulkan pasangan kelas saat kenaikan kelas dinamis.</p>
                 </div>
 
                 <div>

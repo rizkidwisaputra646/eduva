@@ -94,6 +94,22 @@
 
                         <form action="{{ route('admin.users.import.preview') }}" method="POST" enctype="multipart/form-data" class="mt-6" id="upload-form">
                             @csrf
+
+                            <div class="mb-4">
+                                <label for="academic-year-select" class="block text-xs font-semibold text-gray-700 mb-1">Tahun Ajaran Penempatan Siswa</label>
+                                <select id="academic-year-select" name="academic_year_id" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm">
+                                    <option value="">Pilih jika file menempatkan siswa ke kelas</option>
+                                    @foreach($academicYears as $year)
+                                        <option value="{{ $year->id }}" @selected((string) old('academic_year_id', $activeAcademicYear?->id) === (string) $year->id)>
+                                            {{ $year->name }} ({{ $year->semester }}){{ $year->is_active ? ' — Aktif' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1 text-[11px] text-gray-500">Wajib dipilih jika kolom <code>kelas</code> diisi. Sistem hanya mencocokkan rombel pada tahun ajaran ini.</p>
+                                @error('academic_year_id')
+                                    <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
                             
                             <div class="border-2 border-dashed border-gray-200 hover:border-emerald-500/50 transition-colors rounded-2xl p-8 text-center bg-gray-50/50 cursor-pointer" onclick="document.getElementById('file-input').click()">
                                 <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center mb-3">
@@ -141,6 +157,9 @@
                             </div>
                             <h2 class="text-lg font-bold text-gray-900">Pratinjau Data Berkas: {{ $importSession['filename'] }}</h2>
                             <p class="text-xs text-gray-500 mt-0.5">Tinjau baris data yang siap disimpan dan periksa baris yang ditolak karena kesalahan atau duplikasi.</p>
+                            @if($importAcademicYear)
+                                <p class="text-xs text-indigo-700 mt-1">Tahun ajaran penempatan: {{ $importAcademicYear->name }} ({{ $importAcademicYear->semester }})</p>
+                            @endif
                         </div>
                         <div class="flex items-center gap-2">
                             <form action="{{ route('admin.users.import.cancel') }}" method="POST">

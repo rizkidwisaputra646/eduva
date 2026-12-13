@@ -84,6 +84,7 @@ class AdminSchoolClassController extends Controller
             'academic_year_id' => 'required|exists:academic_years,id',
             'level' => 'nullable|string|max:20',
             'department' => 'nullable|string|max:50',
+            'section' => 'nullable|string|max:50',
             'homeroom_teacher_id' => 'nullable|exists:users,id',
         ]);
 
@@ -92,6 +93,7 @@ class AdminSchoolClassController extends Controller
             'academic_year_id' => $validated['academic_year_id'],
             'level' => $validated['level'] ?? null,
             'department' => $validated['department'] ?? null,
+            'section' => $validated['section'] ?? null,
             'homeroom_teacher_id' => $validated['homeroom_teacher_id'] ?? null,
             'status' => 'active',
         ]);
@@ -179,18 +181,19 @@ class AdminSchoolClassController extends Controller
             'academic_year_id' => 'nullable|exists:academic_years,id',
             'level' => 'nullable|string|max:20',
             'department' => 'nullable|string|max:50',
+            'section' => 'nullable|string|max:50',
             'homeroom_teacher_id' => 'nullable|exists:users,id',
             'status' => 'nullable|in:active,archived',
         ]);
 
-        $schoolClass->update(array_filter([
-            'name' => $validated['name'],
-            'academic_year_id' => $validated['academic_year_id'] ?? null,
-            'level' => $validated['level'] ?? null,
-            'department' => $validated['department'] ?? null,
-            'homeroom_teacher_id' => array_key_exists('homeroom_teacher_id', $validated) ? $validated['homeroom_teacher_id'] : null,
-            'status' => $validated['status'] ?? null,
-        ], fn ($val) => !is_null($val)));
+        $updates = ['name' => $validated['name']];
+        foreach (['academic_year_id', 'level', 'department', 'section', 'homeroom_teacher_id', 'status'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $updates[$field] = $validated[$field];
+            }
+        }
+
+        $schoolClass->update($updates);
 
         ActivityLog::record(
             'class.update',

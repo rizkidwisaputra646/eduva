@@ -17,6 +17,7 @@ class SchoolClass extends Model
         'name',
         'level',
         'department',
+        'section',
         'homeroom_teacher_id',
         'status',
     ];

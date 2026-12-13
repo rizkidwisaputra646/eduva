@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\AcademicYear;
+use App\Models\SchoolClass;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\ExcelService;
@@ -26,7 +28,20 @@ class AdminUserImportController extends Controller
     {
         $this->checkAdmin();
         $importSession = session('admin_import_preview');
-        return view('admin.users.import', compact('importSession'));
+        $academicYears = AcademicYear::orderBy('is_active', 'desc')
+            ->orderBy('name', 'desc')
+            ->get();
+        $activeAcademicYear = AcademicYear::getActive();
+        $importAcademicYear = !empty($importSession['academic_year_id'])
+            ? $academicYears->firstWhere('id', $importSession['academic_year_id'])
+            : null;
+
+        return view('admin.users.import', compact(
+            'importSession',
+            'academicYears',
+            'activeAcademicYear',
+            'importAcademicYear'
+        ));
     }
 
     /**
@@ -57,8 +72,15 @@ class AdminUserImportController extends Controller
         }
 
         // Default Excel (.xlsx)
-        $tempPath = tempnam(sys_get_temp_dir(), 'eduva_tpl_') . '.xlsx';
-        $excelService->generateTemplateXlsx($tempPath);
+        $tempPath = tempnam(sys_get_temp_dir(), 'eduva_tpl_');
+        if ($tempPath === false) {
+            abort(500, 'Gagal menyiapkan file template Excel.');
+        }
+
+        if (!$excelService->generateTemplateXlsx($tempPath)) {
+            @unlink($tempPath);
+            abort(500, 'Gagal membuat file template Excel.');
+        }
 
         return response()->download($tempPath, 'template_import_pengguna_eduva.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -74,6 +96,7 @@ class AdminUserImportController extends Controller
 
         $request->validate([
             'file' => ['required', 'file', 'max:10240'], // Max 10MB
+            'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
         ], [
             'file.required' => 'Silakan pilih berkas Excel (.xlsx) atau CSV yang ingin diimpor.',
             'file.max' => 'Ukuran berkas tidak boleh lebih dari 10MB.',
@@ -122,6 +145,16 @@ class AdminUserImportController extends Controller
         if ($nameIndex === false || $identIndex === false || $roleIndex === false) {
             return back()->with('error', 'Header berkas tidak sesuai. Pastikan ada kolom "nama", "nomor_identitas", dan "peran".');
         }
+
+        $selectedAcademicYear = $request->filled('academic_year_id')
+            ? AcademicYear::find($request->integer('academic_year_id'))
+            : null;
+        $classesByName = $selectedAcademicYear && $selectedAcademicYear->status !== 'archived'
+            ? SchoolClass::where('academic_year_id', $selectedAcademicYear->id)
+                ->where('status', 'active')
+                ->get()
+                ->groupBy('name')
+            : collect();
 
         $validRows = [];
         $invalidRows = [];
@@ -185,10 +218,21 @@ class AdminUserImportController extends Controller
             if ($className) {
                 if ($role === 'guru') {
                     $errors[] = "Guru tidak dapat ditempatkan pada kelas siswa.";
+                } elseif (!$request->filled('academic_year_id')) {
+                    $errors[] = "Pilih tahun ajaran tujuan sebelum menempatkan siswa ke kelas.";
                 } else {
-                    $targetClass = \App\Models\SchoolClass::where('name', $className)->where('status', 'active')->first();
-                    if (!$targetClass) {
-                        $errors[] = "Kelas '{$className}' tidak ditemukan di sistem. Harap daftarkan kelas terlebih dahulu.";
+                    if (!$selectedAcademicYear || $selectedAcademicYear->status === 'archived') {
+                        $errors[] = 'Tahun ajaran penempatan tidak tersedia atau sudah diarsipkan.';
+                    } else {
+                        $matchingClasses = $classesByName->get($className, collect());
+
+                        if ($matchingClasses->count() === 0) {
+                            $errors[] = "Kelas '{$className}' tidak ditemukan pada tahun ajaran yang dipilih.";
+                        } elseif ($matchingClasses->count() > 1) {
+                            $errors[] = "Nama kelas '{$className}' tidak unik pada tahun ajaran yang dipilih. Perbaiki nama kelas atau penempatan terlebih dahulu.";
+                        } else {
+                            $targetClass = $matchingClasses->first();
+                        }
                     }
                 }
             }
@@ -230,6 +274,7 @@ class AdminUserImportController extends Controller
         $previewData = [
             'filename' => $file->getClientOriginalName(),
             'file_type' => strtoupper($ext),
+            'academic_year_id' => $request->filled('academic_year_id') ? $request->integer('academic_year_id') : null,
             'total_rows' => count($validRows) + count($invalidRows),
             'valid_count' => count($validRows),
             'invalid_count' => count($invalidRows),
@@ -272,10 +317,20 @@ class AdminUserImportController extends Controller
 
                 // Hubungkan penempatan kelas jika ada
                 if ($row['role'] === 'siswa' && !empty($row['school_class_id'])) {
+                    $targetClass = SchoolClass::whereKey($row['school_class_id'])
+                        ->where('academic_year_id', $row['academic_year_id'] ?? null)
+                        ->where('status', 'active')
+                        ->whereHas('academicYear', fn ($query) => $query->where('status', '!=', 'archived'))
+                        ->first();
+
+                    if (!$targetClass) {
+                        throw new \RuntimeException('Kelas tujuan berubah atau tidak lagi sesuai dengan tahun ajaran pratinjau. Buat pratinjau import kembali.');
+                    }
+
                     \App\Models\StudentClassHistory::create([
                         'user_id' => $user->id,
-                        'school_class_id' => $row['school_class_id'],
-                        'academic_year_id' => $row['academic_year_id'],
+                        'school_class_id' => $targetClass->id,
+                        'academic_year_id' => $targetClass->academic_year_id,
                         'status' => 'active',
                         'assigned_at' => now(),
                         'notes' => 'Penempatan otomatis dari Import Pengguna massal',

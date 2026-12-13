@@ -174,6 +174,10 @@ Route::middleware('auth')->group(function () {
             Route::patch('/classes/{schoolClass}/archive', [\App\Http\Controllers\AdminSchoolClassController::class, 'archive'])->name('classes.archive');
             Route::delete('/classes/{schoolClass}', [\App\Http\Controllers\AdminSchoolClassController::class, 'destroy'])->name('classes.destroy');
 
+            // Kenaikan dan Mutasi Siswa Antar Tahun Ajaran
+            Route::get('/promotions', [\App\Http\Controllers\AdminStudentPromotionController::class, 'index'])->name('promotions.index');
+            Route::post('/promotions/process', [\App\Http\Controllers\AdminStudentPromotionController::class, 'process'])->name('promotions.process');
+
             // Penempatan Siswa
             Route::post('/classes/{schoolClass}/students', [\App\Http\Controllers\AdminSchoolClassController::class, 'addStudents'])->name('classes.students.add');
             Route::delete('/classes/{schoolClass}/students/{user}', [\App\Http\Controllers\AdminSchoolClassController::class, 'removeStudent'])->name('classes.students.remove');

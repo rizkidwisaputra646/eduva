@@ -160,13 +160,13 @@ class ExcelService
             ['Dewi Sartika, S.Pd', '198708202014022003', 'guru', 'dewi.sartika@sekolah.sch.id', ''],
         ];
 
-        return $this->createXlsx($headers, $sampleData, $outputPath);
+        return $this->createXlsx($headers, $sampleData, $outputPath, true);
     }
 
     /**
      * Generate .xlsx package natively via ZipArchive
      */
-    public function createXlsx(array $headers, array $rows, string $outputPath): bool
+    public function createXlsx(array $headers, array $rows, string $outputPath, bool $formatAsTable = false): bool
     {
         $zip = new ZipArchive();
         if ($zip->open($outputPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -176,49 +176,95 @@ class ExcelService
         // Shared strings dictionary
         $sharedStrings = [];
         $stringIndices = [];
+        $stringReferenceCount = 0;
 
-        $getStringIndex = function ($str) use (&$sharedStrings, &$stringIndices) {
+        $getStringIndex = function ($str) use (&$sharedStrings, &$stringIndices, &$stringReferenceCount) {
             $str = (string) $str;
             if (!isset($stringIndices[$str])) {
                 $idx = count($sharedStrings);
                 $sharedStrings[] = $str;
                 $stringIndices[$str] = $idx;
             }
+            $stringReferenceCount++;
             return $stringIndices[$str];
         };
 
+        $formattedTable = $formatAsTable && count($headers) > 0;
+        $lastRow = count($rows) + 1;
+        $lastColumn = $this->indexToColumnLetter(max(count($headers) - 1, 0));
+
         // 1. Generate Sheet1 XML
         $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
-        $sheetXml .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' . "\n";
+        $sheetXml .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+        if ($formattedTable) {
+            $sheetXml .= ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+        }
+        $sheetXml .= '>' . "\n";
+        if ($formattedTable) {
+            $sheetXml .= '<dimension ref="A1:' . $lastColumn . $lastRow . '"/>' . "\n";
+            $sheetXml .= '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>' . "\n";
+            $sheetXml .= '<sheetFormatPr defaultRowHeight="20"/>' . "\n";
+            $sheetXml .= '<cols>' . "\n";
+            foreach ($headers as $colIdx => $header) {
+                $maxLength = function_exists('mb_strlen') ? mb_strlen((string) $header) : strlen((string) $header);
+                foreach ($rows as $rowValues) {
+                    $value = (string) ($rowValues[$colIdx] ?? '');
+                    $length = function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
+                    $maxLength = max($maxLength, $length);
+                }
+                $width = min(40, max(14, $maxLength + 3));
+                $columnIndex = $colIdx + 1;
+                $sheetXml .= '<col min="' . $columnIndex . '" max="' . $columnIndex . '" width="' . $width . '" customWidth="1"/>' . "\n";
+            }
+            $sheetXml .= '</cols>' . "\n";
+        }
         $sheetXml .= '<sheetData>' . "\n";
 
         // Baris Header (Row 1)
-        $sheetXml .= '<row r="1">' . "\n";
+        $sheetXml .= '<row r="1"' . ($formattedTable ? ' ht="26" customHeight="1"' : '') . '>' . "\n";
         foreach ($headers as $colIdx => $h) {
+            if ((string) $h === '') {
+                continue;
+            }
             $colLetter = $this->indexToColumnLetter($colIdx);
             $strIdx = $getStringIndex($h);
-            $sheetXml .= "<c r=\"{$colLetter}1\" t=\"s\"><v>{$strIdx}</v></c>\n";
+            $style = $formattedTable ? ' s="1"' : '';
+            $sheetXml .= "<c r=\"{$colLetter}1\"{$style} t=\"s\"><v>{$strIdx}</v></c>\n";
         }
         $sheetXml .= '</row>' . "\n";
 
         // Baris Data
         foreach ($rows as $rowIdx => $rowValues) {
             $rowNum = $rowIdx + 2;
-            $sheetXml .= "<row r=\"{$rowNum}\">\n";
-            foreach ($rowValues as $colIdx => $val) {
+            $sheetXml .= '<row r="' . $rowNum . '"' . ($formattedTable ? ' ht="21" customHeight="1"' : '') . ">\n";
+            $columnCount = $formattedTable ? count($headers) : count($rowValues);
+            for ($colIdx = 0; $colIdx < $columnCount; $colIdx++) {
+                $val = $rowValues[$colIdx] ?? '';
+                if ($val === null || (string) $val === '') {
+                    if ($formattedTable) {
+                        $colLetter = $this->indexToColumnLetter($colIdx);
+                        $style = $rowIdx % 2 === 0 ? 2 : 3;
+                        $sheetXml .= '<c r="' . $colLetter . $rowNum . '" s="' . $style . '"/>' . "\n";
+                    }
+                    continue;
+                }
                 $colLetter = $this->indexToColumnLetter($colIdx);
                 $strIdx = $getStringIndex($val);
-                $sheetXml .= "<c r=\"{$colLetter}{$rowNum}\" t=\"s\"><v>{$strIdx}</v></c>\n";
+                $style = $formattedTable ? ' s="' . ($rowIdx % 2 === 0 ? 2 : 3) . '"' : '';
+                $sheetXml .= "<c r=\"{$colLetter}{$rowNum}\"{$style} t=\"s\"><v>{$strIdx}</v></c>\n";
             }
             $sheetXml .= "</row>\n";
         }
 
         $sheetXml .= '</sheetData>' . "\n";
+        if ($formattedTable) {
+            $sheetXml .= '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>' . "\n";
+        }
         $sheetXml .= '</worksheet>';
 
         // 2. Generate sharedStrings XML
         $sharedStringsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
-        $sharedStringsXml .= '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' . count($sharedStrings) . '" uniqueCount="' . count($sharedStrings) . '">' . "\n";
+        $sharedStringsXml .= '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' . $stringReferenceCount . '" uniqueCount="' . count($sharedStrings) . '">' . "\n";
         foreach ($sharedStrings as $str) {
             $escaped = htmlspecialchars($str, ENT_XML1, 'UTF-8');
             $sharedStringsXml .= "<si><t>{$escaped}</t></si>\n";
@@ -232,7 +278,7 @@ class ExcelService
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-  <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStringTable+xml"/>
+  <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
 </Types>';
 
         $relsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -253,15 +299,92 @@ class ExcelService
   </sheets>
 </workbook>';
 
-        $zip->addFromString('[Content_Types].xml', $contentTypesXml);
-        $zip->addFromString('_rels/.rels', $relsXml);
-        $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRelsXml);
-        $zip->addFromString('xl/workbook.xml', $workbookXml);
-        $zip->addFromString('xl/sharedStrings.xml', $sharedStringsXml);
-        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $parts = [
+            '[Content_Types].xml' => $contentTypesXml,
+            '_rels/.rels' => $relsXml,
+            'xl/_rels/workbook.xml.rels' => $workbookRelsXml,
+            'xl/workbook.xml' => $workbookXml,
+            'xl/sharedStrings.xml' => $sharedStringsXml,
+            'xl/worksheets/sheet1.xml' => $sheetXml,
+        ];
 
-        $zip->close();
-        return true;
+        if ($formattedTable) {
+            $contentTypesXml = str_replace(
+                '</Types>',
+                '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>',
+                $contentTypesXml
+            );
+            $workbookRelsXml = str_replace(
+                '</Relationships>',
+                '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+                $workbookRelsXml
+            );
+            $parts['[Content_Types].xml'] = $contentTypesXml;
+            $parts['xl/_rels/workbook.xml.rels'] = $workbookRelsXml;
+            $parts['xl/styles.xml'] = $this->formattedTableStylesXml();
+            $parts['xl/worksheets/_rels/sheet1.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/>
+</Relationships>';
+            $parts['xl/tables/table1.xml'] = $this->formattedTableXml($headers, $lastColumn, $lastRow);
+        }
+
+        foreach ($parts as $name => $contents) {
+            if (!$zip->addFromString($name, $contents)) {
+                $zip->close();
+                return false;
+            }
+        }
+
+        return $zip->close();
+    }
+
+    private function formattedTableStylesXml(): string
+    {
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="4">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEAF2F8"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border><left style="thin"><color rgb="FFD9E2F3"/></left><right style="thin"><color rgb="FFD9E2F3"/></right><top style="thin"><color rgb="FFD9E2F3"/></top><bottom style="thin"><color rgb="FFD9E2F3"/></bottom><diagonal/></border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="4">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+  <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
+</styleSheet>';
+    }
+
+    private function formattedTableXml(array $headers, string $lastColumn, int $lastRow): string
+    {
+        $columns = '';
+        foreach ($headers as $index => $header) {
+            $name = htmlspecialchars((string) $header, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $columns .= '<tableColumn id="' . ($index + 1) . '" name="' . $name . '"/>';
+        }
+
+        $reference = 'A1:' . $lastColumn . $lastRow;
+
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="DataPengguna" displayName="DataPengguna" ref="' . $reference . '" totalsRowShown="0">
+  <autoFilter ref="' . $reference . '"/>
+  <tableColumns count="' . count($headers) . '">' . $columns . '</tableColumns>
+  <tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/>
+</table>';
     }
 
     private function columnLetterToIndex(string $letters): int

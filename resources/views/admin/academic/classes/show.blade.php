@@ -43,6 +43,7 @@
                 <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider block">Tingkat & Jurusan</span>
                 <p class="text-base font-bold text-gray-900 mt-1">Kelas {{ $schoolClass->level ?? '-' }}</p>
                 <p class="text-xs text-gray-500 mt-0.5">Program: {{ $schoolClass->department ?? 'Umum' }}</p>
+                <p class="text-xs text-gray-500 mt-0.5">Label rombel: {{ $schoolClass->section ?? 'Belum diatur' }}</p>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs">
@@ -281,6 +282,11 @@
                         <label class="block font-semibold text-gray-700 mb-1">Jurusan</label>
                         <input type="text" name="department" value="{{ $schoolClass->department }}" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs">
                     </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Label Rombel</label>
+                    <input type="text" name="section" value="{{ $schoolClass->section }}" placeholder="A, B, 1, 2" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs">
+                    <p class="mt-1 text-[11px] text-gray-400">Opsional, tetapi diperlukan untuk pemetaan otomatis yang akurat jika ada beberapa kelas pada tingkat yang sama.</p>
                 </div>
 
                 <div>

@@ -130,10 +130,11 @@ class AcademicManagementTest extends TestCase
             'name' => '10 IPS B',
             'level' => '10',
             'department' => 'IPS',
+            'section' => 'B',
             'homeroom_teacher_id' => $this->teacher->id,
         ]);
         $createRes->assertRedirect();
-        $this->assertDatabaseHas('school_classes', ['name' => '10 IPS B']);
+        $this->assertDatabaseHas('school_classes', ['name' => '10 IPS B', 'section' => 'B']);
 
         $newClass = SchoolClass::where('name', '10 IPS B')->first();
 
@@ -148,8 +149,9 @@ class AcademicManagementTest extends TestCase
             'name' => '10 IPS Unggulan',
             'level' => '10',
             'department' => 'IPS',
+            'section' => 'Unggulan',
         ]);
-        $this->assertDatabaseHas('school_classes', ['name' => '10 IPS Unggulan']);
+        $this->assertDatabaseHas('school_classes', ['name' => '10 IPS Unggulan', 'section' => 'Unggulan']);
     }
 
     public function test_admin_can_assign_move_and_remove_students_with_history(): void
