@@ -1,4 +1,4 @@
-# Eduva — Learning Management System (LMS)
+# Eduva Learning Management System (LMS)
 
 Eduva adalah platform Learning Management System modern berbasis Laravel yang dilengkapi dengan AI Tutor kontekstual, AI Quiz Generator, ujian online berfitur anti-cheat, serta manajemen akademik terpadu.
 
