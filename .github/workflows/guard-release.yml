@@ -1,0 +1,64 @@
+name: Publish EDUVA Guard
+
+on:
+  push:
+    tags:
+      - 'guard-v*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: packages/eduva-guard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@rizkidwisaputra646'
+          package-manager-cache: false
+
+      - name: Check extension version and deployment site
+        run: |
+          version=$(jq -er .version package.json)
+          test "$GITHUB_REF_NAME" = "guard-v$version"
+          zip="EDUVA-Guard-$version-InfinityFree.zip"
+          unzip -t "$zip"
+          unzip -p "$zip" manifest.json | jq -e --arg version "$version" '
+            .version == $version and
+            .host_permissions == ["https://eduva.infinityfreeapp.com/*"] and
+            .externally_connectable.matches == .host_permissions and
+            .content_scripts[0].matches == ["https://eduva.infinityfreeapp.com/kuis/*/kerjakan"]'
+          echo "GUARD_ZIP=$zip" >> "$GITHUB_ENV"
+
+      - name: Publish ZIP to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release download "$GITHUB_REF_NAME" --pattern "$GUARD_ZIP" --dir "$RUNNER_TEMP"
+            cmp "$GUARD_ZIP" "$RUNNER_TEMP/$GUARD_ZIP"
+          else
+            gh release create "$GITHUB_REF_NAME" "$GUARD_ZIP" --verify-tag \
+              --title "EDUVA Guard ${GITHUB_REF_NAME#guard-} · InfinityFree" --notes-file README.md
+          fi
+
+      - name: Publish and verify ZIP on GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          package=$(jq -r '.name + "@" + .version' package.json)
+          if ! npm view "$package" version > /dev/null 2>&1; then
+            npm publish --ignore-scripts
+          fi
+          archive=$(npm pack "$package" --ignore-scripts --silent --prefer-online)
+          tar -xOf "$archive" "package/$GUARD_ZIP" | cmp "$GUARD_ZIP" -

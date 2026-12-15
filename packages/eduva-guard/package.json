@@ -1,0 +1,16 @@
+{
+  "name": "@rizkidwisaputra646/eduva-guard",
+  "version": "1.4.0",
+  "description": "Ekstensi Chrome EDUVA Guard untuk ujian di eduva.infinityfreeapp.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rizkidwisaputra646/eduva.git",
+    "directory": "packages/eduva-guard"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "EDUVA-Guard-1.4.0-InfinityFree.zip"
+  ]
+}
