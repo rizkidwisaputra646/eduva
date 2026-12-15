@@ -1,4 +1,12 @@
+const screenSignals = {
+ GUARD_SHOT_HINT: 'Pintasan tangkapan layar',
+ GUARD_RECORD_HINT: 'Pintasan perekaman layar',
+ GUARD_CAPTURE_MENU: 'Pintasan menu tangkapan layar',
+ GUARD_PRINT: 'Permintaan cetak',
+};
+
 export function examDashboard(){return {
+ screenSignals,
  grid:false, category:'', query:'', notice:'', guardFilter:false,
  labels:{WINDOW_BLUR:'Jendela kehilangan fokus', PAGE_HIDDEN:'Halaman ujian ditinggalkan', FOCUS_RESTORED:'Kembali ke ujian', FULLSCREEN_EXIT:'Keluar layar penuh', FULLSCREEN_ENTER:'Masuk layar penuh', GUARD_DOMAIN:'Domain aktif', GUARD_OFF:'Guard terputus', GUARD_ON:'Guard terhubung', TEACHER_RELEASE_RESTRICTION:'Akses dibuka kembali', THRESHOLD_LOCK:'Ujian dikunci', PAGE_RELOAD:'Halaman dimuat', COPY:'Salin', PASTE:'Tempel', CUT:'Potong', SHORTCUT_ATTEMPT:'Pintasan keyboard', CONNECTION_INTERRUPTION:'Koneksi terputus', CONNECTION_RESTORED:'Koneksi pulih', STUDENT_NOTE:'Klarifikasi siswa'},
  state(r){
@@ -18,16 +26,17 @@ export function examDashboard(){return {
      const type=e.event_type;
      if(this.category==='counted'&&!e.counted)return false;
      if(this.category==='domain'&&type!=='GUARD_DOMAIN')return false;
+     if(this.category==='screen'&&!screenSignals[type])return false;
      if(this.category==='guard'&&!['GUARD_OFF','GUARD_ON','CONNECTION_INTERRUPTION','CONNECTION_RESTORED'].includes(type))return false;
      if(this.category==='notes'&&type!=='STUDENT_NOTE')return false;
-     return [e.user?.name,e.event_metadata?.domain,this.labels[type],type].join(' ').toLowerCase().includes(q);
+     return [e.user?.name,e.event_metadata?.domain,e.event_metadata?.app,screenSignals[type],this.labels[type],type].join(' ').toLowerCase().includes(q);
    });
  },
  notify(d){
    if(!this.updated)return;
    const last=this.events[0]?.id||0;
-   const incident=d.events.filter(e=>e.id>last&&(e.counted||['GUARD_OFF','STUDENT_NOTE'].includes(e.event_type))).sort((a,b)=>b.id-a.id)[0];
-   if(incident)this.notice=(incident.user?.name||'Peserta')+' - '+(this.labels[incident.event_type]||incident.event_type);
+   const incident=d.events.filter(e=>e.id>last&&(e.counted||screenSignals[e.event_type]||['GUARD_OFF','STUDENT_NOTE'].includes(e.event_type))).sort((a,b)=>b.id-a.id)[0];
+   if(incident)this.notice=(incident.user?.name||'Peserta')+' - '+(screenSignals[incident.event_type]||this.labels[incident.event_type]||incident.event_type);
  },
  async selectStudent(id){
    this.student=String(id);this.query='';this.category='';

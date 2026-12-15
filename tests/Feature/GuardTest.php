@@ -13,6 +13,26 @@ class GuardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_chrome_package_includes_the_shield_without_native_permissions(): void
+    {
+        $student = User::factory()->create(['role' => 'siswa', 'is_active' => true]);
+        $download = $this->actingAs($student)->get('/guard/download')->assertOk();
+        $file = $download->baseResponse->getFile()->getPathname();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($file));
+        try {
+            $manifest = json_decode($zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame('1.4.0', $manifest['version']);
+            $this->assertSame(['storage', 'scripting'], $manifest['permissions']);
+            $this->assertSame(['tabs'], $manifest['optional_permissions']);
+            $this->assertSame(['sites.js', 'shield.js', 'bridge.js'], $manifest['content_scripts'][0]['js']);
+            $this->assertStringContainsString('eduvaShield', $zip->getFromName('shield.js'));
+        } finally {
+            $zip->close();
+            unlink($file);
+        }
+    }
+
     public function test_guard_is_required_and_domain_events_are_session_scoped(): void
     {
         config(['exam.guard' => true]);
@@ -34,7 +54,8 @@ class GuardTest extends TestCase
         $challenge = fn () => $this->postJson("$path/guard", [], ['User-Agent' => 'Chrome/132'])->assertOk()->json('nonce');
         $nonce = $challenge();
         $this->postJson('/guard/verify', compact('nonce'))->assertForbidden();
-        $this->postJson('/guard/verify', compact('nonce'), $headers)->assertOk()->assertJson(['active' => false]);
+        $this->postJson('/guard/verify', ['nonce' => $nonce, 'screen' => ['screenshot']], $headers)->assertOk()->assertJson(['active' => false]);
+        $this->assertDatabaseMissing('exam_logs', ['event_type' => 'GUARD_SHOT_HINT']);
         $this->postJson('/guard/verify', compact('nonce'), $headers)->assertForbidden();
         $this->postJson("$path/start")->assertStatus(428);
         $proof = $this->postJson('/guard/verify', ['nonce' => $challenge(), 'start' => true], $headers)->assertOk()->json('proof');
@@ -50,10 +71,30 @@ class GuardTest extends TestCase
         $this->assertSame(['domain' => 'example.org'], $event->event_metadata);
         $this->assertFalse($event->counted);
         $this->assertSame($session->id, $event->exam_session_id);
+        $this->postJson('/guard/verify', ['nonce' => $challenge(), 'screen' => ['other']], $headers)->assertUnprocessable();
+        $this->postJson('/guard/verify', ['nonce' => $challenge(), 'screen' => ['print', 'print']], $headers)->assertUnprocessable();
+        $payload = $this->postJson("$path/guard", [], ['User-Agent' => 'Chrome/132'])->assertOk()->json();
+        $ref = $payload['exam']['reference'];
+        $this->assertMatchesRegularExpression('/^[A-F0-9]{8}$/', $ref);
+        $signals = ['nonce' => $payload['nonce'], 'screen' => ['screenshot', 'recording', 'capture_menu', 'print']];
+        $this->postJson('/guard/verify', $signals, $headers)->assertOk();
+        $this->postJson('/guard/verify', $signals, $headers)->assertForbidden();
+        foreach (['GUARD_SHOT_HINT', 'GUARD_RECORD_HINT', 'GUARD_CAPTURE_MENU', 'GUARD_PRINT'] as $type) {
+            $hint = ExamLog::where('event_type', $type)->sole();
+            $this->assertFalse($hint->counted);
+            $this->assertSame($session->id, $hint->exam_session_id);
+        }
+        $this->assertEquals(0, $session->refresh()->violation_count);
+        $this->postJson('/guard/verify', ['nonce' => $challenge(), 'domain' => 'chatgpt.com.example.org'], $headers)->assertOk();
+        $this->assertSame(['domain' => 'chatgpt.com.example.org'], ExamLog::latest('id')->first()->event_metadata);
+        $this->postJson('/guard/verify', ['nonce' => $challenge(), 'domain' => 'web.whatsapp.com'], $headers)->assertOk();
         $this->actingAs($teacher)->get("/guru/ujian/$quiz->id/monitoring")->assertOk()->assertSee('EDUVA Guard');
         $this->getJson("/guru/ujian/$quiz->id/monitoring/data")->assertOk()
             ->assertJsonPath('sessions.0.guard', true)
-            ->assertJsonPath('events.0.event_metadata.domain', 'example.org');
+            ->assertJsonPath('sessions.0.guard_reference', $ref)
+            ->assertJsonPath('events.0.event_metadata.domain', 'web.whatsapp.com')
+            ->assertJsonPath('events.0.event_metadata.app', 'WhatsApp Web');
+        $this->get("/guru/ujian/$quiz->id/monitoring/export?format=print")->assertOk()->assertSee($ref)->assertSee('WhatsApp Web');
         $this->actingAs($student)->getJson("/guru/ujian/$quiz->id/monitoring/data")->assertForbidden();
         $stale = $challenge();
         $this->postJson("$path/guard/disconnect")->assertNoContent();

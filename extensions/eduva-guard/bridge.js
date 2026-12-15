@@ -6,14 +6,24 @@ if (
     globalThis.eduvaGuardLoaded = true;
 
     const send = (msg) => chrome.runtime.sendMessage(msg);
-    let busy = false;
+    let busy = 0;
+    let finished = false;
+    const signals = new Set();
+    const shield = globalThis.eduvaShield(kind => {
+        signals.add(kind);
+        if (!busy) pulse();
+    });
 
     async function pulse(domain) {
-        if (busy && !domain) return;
-        busy = true;
+        if (finished || (busy && !domain)) return;
+        busy++;
 
         try {
-            if (!(await send({ type: "check" }))) return;
+            if (!(await send({ type: "check" }))) {
+                shield.stop();
+                signals.clear();
+                return;
+            }
 
             const csrf = document.querySelector(
                 'meta[name="csrf-token"]',
@@ -42,6 +52,10 @@ if (
             }
 
             const { nonce, active, exam } = await res.json();
+            if (finished) return;
+            // Piggyback on authenticated checks. Domain notifications can run in parallel.
+            const screen = active && !domain ? [...signals] : [];
+            if (!active) signals.clear();
 
             const result = await send({
                 type: "pulse",
@@ -49,9 +63,13 @@ if (
                 active,
                 exam,
                 domain,
+                screen,
             });
 
+            if (finished) return;
             if (result === true) {
+                for (const kind of screen) signals.delete(kind);
+                shield.update(active, exam.reference);
                 window.dispatchEvent(new Event("eduva-connected"));
 
                 if (document.querySelector('[data-guard="setup"]')) {
@@ -75,7 +93,7 @@ if (
                         : "Verifikasi gagal. Cek koneksi dan muat ulang tab ujian.",
             }).catch(() => {});
         } finally {
-            busy = false;
+            busy--;
         }
     }
 
@@ -97,11 +115,18 @@ if (
         }
 
         if (msg.type === "domain") pulse(msg.domain);
+        if (msg.type === "tab-focus") shield.setAway(msg.away);
     });
 
-    window.addEventListener("eduva-finished", () => send({ type: "end" }));
+    window.addEventListener("eduva-finished", () => {
+        finished = true;
+        clearInterval(timer);
+        shield.stop();
+        signals.clear();
+        send({ type: "end" });
+    });
     window.addEventListener("eduva-start", () => pulse());
 
-    setInterval(() => pulse(), 2500);
+    const timer = setInterval(() => pulse(), 2500);
     pulse();
 }

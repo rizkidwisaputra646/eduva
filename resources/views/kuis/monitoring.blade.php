@@ -202,22 +202,24 @@
             <template x-if="selectedStudent">
                 <div class="bg-primary-50/70 border border-primary-100 rounded-xl p-4 text-xs text-slate-700 space-y-1">
                     <strong class="text-sm text-slate-900 block" x-text="selectedStudent.name"></strong>
+                    <p x-show="selectedStudent.guard_reference">Kode sesi <strong class="font-mono" x-text="selectedStudent.guard_reference"></strong></p>
                     <p>Mulai: <span x-text="selectedStudent.started_at ? new Date(selectedStudent.started_at).toLocaleString() : '-'"></span> &bull; Sisa Waktu: <span x-text="selectedStudent.remaining_seconds < 0 ? 'tanpa batas' : selectedStudent.remaining_seconds + ' detik'"></span></p>
                     <p>Fokus Hilang: <strong x-text="selectedStudent.focus_count"></strong> &bull; Fullscreen: <strong x-text="selectedStudent.fullscreen_count"></strong> &bull; Shortcut: <strong x-text="selectedStudent.shortcut_count"></strong> &bull; Clipboard: <strong x-text="selectedStudent.clipboard_count"></strong> &bull; Interupsi Koneksi: <strong x-text="selectedStudent.offline_count"></strong></p>
                 </div>
             </template>
 
             <div class="flex flex-wrap gap-2">
-                <input class="eduva-input flex-1 min-w-[180px]" type="search" aria-label="Cari aktivitas" x-model="query" placeholder="Cari siswa, aktivitas, atau domain...">
+                <input class="eduva-input flex-1 min-w-[180px]" type="search" aria-label="Cari aktivitas" x-model="query" placeholder="Cari siswa, aktivitas, aplikasi web, atau domain...">
                 <select class="eduva-input sm:max-w-xs" aria-label="Jenis aktivitas" x-model="category">
                     <option value="">Semua aktivitas</option>
                     <option value="counted">Pelanggaran dihitung</option>
                     <option value="domain">Hanya domain aktif</option>
+                    <option value="screen">Pintasan layar dan cetak</option>
                     <option value="guard">Guard dan koneksi</option>
                     <option value="notes">Klarifikasi siswa</option>
                 </select>
             </div>
-            <p class="text-xs text-gray-500">Pencarian mencakup log yang sudah dimuat. Guard hanya menyimpan nama domain, tanpa alamat halaman lengkap.</p>
+            <p class="text-xs text-gray-500">Pencarian mencakup log yang sudah dimuat. Nama aplikasi web dikenali dari domain aktif. Guard tidak melihat aplikasi desktop.</p>
             <div class="divide-y divide-slate-100">
                 <template x-for="event in visibleEvents" :key="event.id">
                     <article :class="event.counted ? 'border-l-4 border-amber-300 pl-3' : 'pl-4'" class="py-3 flex justify-between gap-3 text-xs">
@@ -229,12 +231,13 @@
                             </div>
                             <p class="mt-1 text-[11px] text-slate-500" x-show="event.exam_session" x-text="'Percobaan #' + event.exam_session.attempt_number + ' · Sesi #' + event.exam_session_id"></p>
                             <p class="mt-1 text-slate-700">
-                                <span class="font-semibold" x-text="labels[event.event_type] || event.event_type"></span> &bull;
+                                <span class="font-semibold" x-text="screenSignals[event.event_type] || labels[event.event_type] || event.event_type"></span> &bull;
                                 <span x-text="event.counted ? 'Insiden dihitung' : 'Informasi'"></span> &bull;
                                 <span class="capitalize" x-text="event.severity"></span>
                             </p>
                             <p x-show="event.event_type === 'STUDENT_NOTE'" class="mt-2 text-sm whitespace-pre-line" x-text="event.event_metadata?.clarification"></p>
-                            <strong x-show="event.event_type === 'GUARD_DOMAIN'" class="block mt-2 text-sm text-primary break-all" x-text="event.event_metadata?.domain"></strong>
+                            <strong x-show="event.event_type === 'GUARD_DOMAIN'" class="block mt-2 text-sm text-primary break-all" x-text="[event.event_metadata?.app, event.event_metadata?.domain].filter(Boolean).join(' · ')"></strong>
+                            <p x-show="screenSignals[event.event_type]" class="mt-2 text-xs text-amber-700">Sinyal dari browser. Hasil tangkapan, rekaman, atau cetakan tidak dapat dipastikan. Hitungan pelanggaran tidak bertambah.</p>
                             <p x-show="event.event_type === 'TEACHER_RELEASE_RESTRICTION' && event.event_metadata?.previous_count != null" class="mt-1 text-slate-600" x-text="'Hitungan pelanggaran direset dari ' + event.event_metadata?.previous_count + ' ke 0'"></p>
                             <p class="text-slate-500 mt-0.5" x-show="event.duration_ms!==null">Durasi tidak aktif: <strong x-text="(event.duration_ms/1000).toFixed(1)"></strong> detik</p>
                             <template x-for="review in reviews.filter(r=>r.exam_log_id===event.id)" :key="review.id">

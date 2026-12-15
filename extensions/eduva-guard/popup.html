@@ -37,6 +37,7 @@ footer svg{flex:none;margin-top:2px}
 #metrics b{display:block;color:#f4f5ef;font:600 15px/1.6 "Segoe UI";font-variant-numeric:tabular-nums}
 #metrics b.urgent,#update{color:#ffbe82}
 #update{font-size:12px}
+#shield{margin-top:10px;font-size:12px;color:#bcd9b6}
 </style>
 </head>
 <body data-state="wait">
@@ -64,12 +65,13 @@ EDUVA Guard <span id="version"></span>
 <span>Peringatan<b id="count"></b></span>
 <span>Sinkronisasi<b id="sync"></b></span>
 </div>
+<div id="shield"></div>
 <span id="update" hidden>Versi baru tersedia. Unduh di halaman ujian.</span>
 </div>
 </main>
 <footer>
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>
-<span id="consent">Dengan menekan tombol daya, kamu menyetujui pencatatan domain tab aktif selama ujian. URL lengkap dan isi halaman tidak dikirim.</span>
+<span id="consent">Dengan menekan daya, kamu menyetujui pencatatan domain aktif dan indikasi pintasan tangkapan layar, rekaman, atau cetak selama ujian. Guard tidak merekam layar, isi ketikan, atau aplikasi di luar Chrome.</span>
 </footer>
 <script src="sites.js"></script><script src="popup.js"></script>
 </body></html>

@@ -42,7 +42,11 @@ async function refresh() {
     el('count').textContent = exam.count + ' / ' + exam.limit;
     el('count').classList.toggle('urgent',exam.count > 0);
     el('sync').textContent = age + ' dtk lalu';
-    el('update').hidden = exam.version === chrome.runtime.getManifest().version;
+    const newer = exam.version?.localeCompare(chrome.runtime.getManifest().version, 'en', {numeric:true}) > 0;
+    el('update').hidden = !newer;
+    el('shield').textContent = !status.live ? 'Perlindungan layar siap' :
+      exam.reference ? 'Watermark ' + exam.reference + ' · Pelindung soal aktif' :
+      'Pelindung soal aktif · Server belum mendukung log pintasan layar';
   }
   if (status.enabled && status.error) {
     show('off','Koneksi gagal',status.error + ' Tekan daya untuk memutuskan.',true);
@@ -94,7 +98,7 @@ power.onclick = async () => {
       try {
         await chrome.scripting.executeScript({
           target: {tabId:tab.id},
-          files: ['sites.js', 'bridge.js']
+          files: ['sites.js', 'shield.js', 'bridge.js']
         });
       } catch {
         error = 'Periksa izin akses situs EDUVA di detail ekstensi Chrome, lalu muat ulang tab ujian.';

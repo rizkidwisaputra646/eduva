@@ -25,7 +25,7 @@
         <dialog id="guard-block" class="m-auto rounded-2xl bg-white text-gray-900 p-6 max-w-md backdrop:bg-black/70" oncancel="event.preventDefault()">
             <h2 class="text-lg font-bold">Pengerjaan dijeda</h2>
             <p class="my-4" id="guard-help"></p>
-            <a href="{{ route('guard.download') }}" class="block text-primary underline mb-3">Unduh ulang EDUVA Guard 1.3</a>
+            <a href="{{ route('guard.download') }}" class="block text-primary underline mb-3">Unduh ulang EDUVA Guard 1.4</a>
             <button type="button" class="eduva-btn-primary" onclick="document.documentElement.requestFullscreen()">Kembali ke layar penuh</button>
         </dialog>
         <style>.guard-paused [data-exam-work] { visibility: hidden; pointer-events: none; }</style>
@@ -139,7 +139,7 @@
             @endif
 
             <p id="monitoring-notice" class="text-xs text-slate-600 my-4 text-left leading-relaxed">
-                Saat pengawasan aktif, EDUVA mencatat kehilangan fokus, perubahan visibilitas, fullscreen, dan interaksi sesuai aturan guru. Guard mencatat domain aktif di Chrome selama ujian. Nama aplikasi lain, URL lengkap, isi clipboard, layar, serta aktivitas perangkat lain tidak direkam. Kehilangan koneksi bukan pelanggaran.
+                EDUVA mencatat perubahan fokus, layar penuh, domain aktif dan indikasi pintasan tangkapan layar, rekaman, atau cetak yang diterima Chrome. Kode sesi tampil sebagai tanda air. Guard tidak merekam layar, isi ketikan, URL lengkap, isi clipboard, atau nama aplikasi desktop. Indikasi pintasan layar tidak menambah hitungan pelanggaran.
             </p>
             <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs text-slate-700 my-3 space-y-1">
                 <div><strong>Pengawasan:</strong> {{ $examPolicy['enabled'] ? 'Aktif' : 'Nonaktif' }} &bull; <strong>Fullscreen:</strong> {{ $examPolicy['fullscreen'] ? 'Diperlukan' : 'Opsional' }}</div>

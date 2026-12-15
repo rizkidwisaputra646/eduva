@@ -40,6 +40,12 @@ class ExamSession extends Model
         'submitted_at' => 'datetime',
     ];
 
+    public function guardReference(): string
+    {
+        // A per-attempt watermark that does not expose the student's name or NIM.
+        return strtoupper(substr(hash_hmac('sha256', 'guard-reference:'.$this->id, config('app.key')), 0, 8));
+    }
+
     public static function blocksStudy(User $user): bool
     {
         return $user?->role === 'siswa' && self::query()

@@ -83,6 +83,7 @@ async function handle(msg, sender) {
                 nonce: msg.nonce,
                 start: msg.start === true,
                 domain: g.live && msg.active ? msg.domain : null,
+                screen: g.live && msg.active ? msg.screen : undefined,
             }),
         });
     } catch (e) {
@@ -161,8 +162,12 @@ async function observe() {
     const g = await state();
     if (!valid(g) || !g.live) return;
     const win = await chrome.windows.getLastFocused();
-    if (!win.focused || win.incognito) return;
+    if (!win.focused || win.incognito) {
+        await chrome.tabs.sendMessage(g.tab, {type: "tab-focus", away: true}).catch(() => {});
+        return;
+    }
     const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
+    await chrome.tabs.sendMessage(g.tab, {type: "tab-focus", away: tab?.id !== g.tab}).catch(() => {});
     if (!tab?.url || tab.id === g.tab) {
         await store.remove("last");
         return;

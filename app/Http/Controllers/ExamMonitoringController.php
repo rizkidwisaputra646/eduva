@@ -273,6 +273,7 @@ class ExamMonitoringController extends Controller
         $deferred = $sessions->filter(fn ($s) => ! $s->submitted_at && ! ($s->policy_snapshot['live_monitoring'] ?? true))->pluck('id');
         $rows = $rows->map(function ($row) use ($sessions, $deferred) {
             $session = $sessions->get($row['id']);
+            $row['guard_reference'] = $session?->guardReference();
             if ($session && ! ($session->policy_snapshot['heartbeat'] ?? true)) {
                 $row['connection'] = 'disabled';
             }
@@ -314,8 +315,8 @@ class ExamMonitoringController extends Controller
             $findings = app(\App\Services\ExamInsights::class)->report($quiz, $sessions);
             return view('kuis.monitoring-report', compact('quiz', 'logs', 'reviews', 'sessions', 'findings'));
         }
-        $headers = ['Ujian', 'Kelas', 'Siswa', 'Identitas', 'Percobaan', 'Attempt ID', 'Waktu server', 'Jenis kejadian', 'Domain', 'Insiden ID', 'Dihitung', 'Severity', 'Durasi ms', 'Review', 'Catatan guru'];
-        $rows = $logs->map(fn ($l) => [$quiz->title, $quiz->course->title, $l->user->name, $l->user->identity_number, $l->examSession?->attempt_number, $l->exam_session_id, $l->created_at->toIso8601String(), $l->event_type, $l->event_metadata['domain'] ?? '', $l->incident_id, $l->counted ? 'Ya' : 'Tidak', $l->severity, $l->duration_ms, $l->review_status, collect($reviews->get($l->id, []))->map(fn ($v) => $v->status.': '.$v->note)->implode(' | ')])->all();
+        $headers = ['Ujian', 'Kelas', 'Siswa', 'Identitas', 'Percobaan', 'Attempt ID', 'Waktu server', 'Jenis kejadian', 'Domain', 'Insiden ID', 'Dihitung', 'Severity', 'Durasi ms', 'Review', 'Catatan guru', 'Aplikasi web', 'Kode sesi'];
+        $rows = $logs->map(fn ($l) => [$quiz->title, $quiz->course->title, $l->user->name, $l->user->identity_number, $l->examSession?->attempt_number, $l->exam_session_id, $l->created_at->toIso8601String(), $l->event_type, $l->event_metadata['domain'] ?? '', $l->incident_id, $l->counted ? 'Ya' : 'Tidak', $l->severity, $l->duration_ms, $l->review_status, collect($reviews->get($l->id, []))->map(fn ($v) => $v->status.': '.$v->note)->implode(' | '), $l->event_metadata['app'] ?? '', $l->examSession?->guardReference()])->all();
         if ($r->query('format') === 'xlsx') {
             $tmp = tempnam(sys_get_temp_dir(), 'exam_');
             abort_unless(app(ExcelService::class)->createXlsx($headers, $rows, $tmp), 500);

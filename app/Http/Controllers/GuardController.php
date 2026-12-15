@@ -12,6 +12,21 @@ use ZipArchive;
 
 class GuardController extends Controller
 {
+    private const SCREEN_EVENTS = [
+        'screenshot' => 'GUARD_SHOT_HINT',
+        'recording' => 'GUARD_RECORD_HINT',
+        'capture_menu' => 'GUARD_CAPTURE_MENU',
+        'print' => 'GUARD_PRINT',
+    ];
+
+    private const WEB_APPS = [
+        'chatgpt.com' => 'ChatGPT', 'chat.openai.com' => 'ChatGPT',
+        'gemini.google.com' => 'Gemini', 'claude.ai' => 'Claude',
+        'copilot.microsoft.com' => 'Copilot', 'perplexity.ai' => 'Perplexity',
+        'web.whatsapp.com' => 'WhatsApp Web', 'web.telegram.org' => 'Telegram Web',
+        'discord.com' => 'Discord Web', 'meet.google.com' => 'Google Meet',
+    ];
+
     public static function key(Quiz $quiz): string
     {
         return 'guard:'.hash('sha256', session()->getId().':'.auth()->id().':'.$quiz->id);
@@ -81,7 +96,7 @@ class GuardController extends Controller
         $zip = new ZipArchive;
         abort_unless($zip->open($file, ZipArchive::OVERWRITE) === true, 500);
         $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
-        foreach (['sites.js', 'bridge.js', 'worker.js', 'popup.html', 'popup.js'] as $name) {
+        foreach (['sites.js', 'shield.js', 'bridge.js', 'worker.js', 'popup.html', 'popup.js'] as $name) {
             $zip->addFromString($name, str_replace('http://127.0.0.1:8000', $origin, file_get_contents($dir.$name)));
         }
         abort_unless($zip->close(), 500);
@@ -105,7 +120,8 @@ class GuardController extends Controller
             'remaining' => $active ? $session->remaining_seconds : null,
             'count' => $active ? (int) $session->violation_count : 0,
             'limit' => ExamMonitoringService::policy($quiz)['threshold'],
-            'version' => '1.3.0',
+            'version' => '1.4.0',
+            'reference' => $active ? $session->guardReference() : null,
         ]])->header('Cache-Control', 'no-store');
     }
 
@@ -116,6 +132,8 @@ class GuardController extends Controller
             'nonce' => ['required', 'regex:/^[a-f0-9]{64}$/'],
             'start' => ['sometimes', 'boolean'],
             'domain' => ['nullable', 'string', 'max:253', 'regex:/^[a-z0-9.-]+$/'],
+            'screen' => ['sometimes', 'array', 'list', 'max:4'],
+            'screen.*' => ['required', 'string', 'distinct', \Illuminate\Validation\Rule::in(array_keys(self::SCREEN_EVENTS))],
         ]);
         $nonce = 'challenge:'.$data['nonce'];
         $grant = Cache::lock($nonce.':lock', 3)->get(fn () => Cache::pull($nonce));
@@ -135,7 +153,16 @@ class GuardController extends Controller
                         ]);
                     }
                     if (!empty($data['domain'])) {
-                        $service->log($session, 'GUARD_DOMAIN', ['event_metadata' => ['domain' => $data['domain']], 'counted' => false]);
+                        $domain = $data['domain'];
+                        $app = self::WEB_APPS[preg_replace('/^www\./', '', $domain)] ?? null;
+                        $service->log($session, 'GUARD_DOMAIN', [
+                            'event_metadata' => array_filter(['domain' => $domain, 'app' => $app], fn ($v) => $v !== null),
+                            'counted' => false,
+                        ]);
+                    }
+                    foreach ($data['screen'] ?? [] as $signal) {
+                        // A browser shortcut cannot prove an OS-level capture. No extra strike.
+                        $service->log($session, self::SCREEN_EVENTS[$signal], ['counted' => false]);
                     }
                 });
                 Cache::forget('guard-off:'.$id);
