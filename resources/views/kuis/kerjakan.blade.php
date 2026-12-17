@@ -401,16 +401,45 @@
             <p x-show="accessRestriction === 'locked' || !allowResumeAfterThreshold" class="mt-5 text-xs font-medium text-slate-600">
                 Akses dihentikan oleh kebijakan ujian. Hubungi guru untuk meminta peninjauan atau membuka kembali sesi.
             </p>
-            <div x-data="{message:'', sending:false, response:''}" class="mt-4 text-left">
+            <div x-data="{message:'', sending:false, response:'', isError:false}" class="mt-4 text-left">
                 <label class="text-sm">Klarifikasi untuk guru
                     <textarea class="eduva-input mt-1" maxlength="1000" rows="2" x-model="message" placeholder="Jelaskan kejadian saat ujian..."></textarea>
                 </label>
-                <button class="eduva-btn-secondary mt-2" type="button" :disabled="sending || !message.trim()" @click="sending=true;
-                    fetch('/kuis/{{ $quiz->id }}/monitoring/clarify',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify({note:message})})
-                    .then(r=>{if(!r.ok)throw Error();message='';response='Klarifikasi terkirim ke guru.'})
-                    .catch(()=>response='Gagal mengirim. Periksa akses dan koneksi sebelum mencoba lagi.')
-                    .finally(()=>sending=false)">Kirim klarifikasi</button>
-                <p role="status" x-text="response" class="text-xs mt-2"></p>
+                <button class="eduva-btn-secondary mt-2" type="button" :disabled="sending || !message.trim()" @click="
+                    sending = true;
+                    isError = false;
+                    response = '';
+                    fetch('{{ url('/kuis/' . $quiz->id . '/monitoring/clarify') }}', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ note: message })
+                    })
+                    .then(async r => {
+                        if (r.ok) {
+                            message = '';
+                            response = 'Klarifikasi terkirim ke guru.';
+                            return;
+                        }
+                        const body = await r.json().catch(() => ({}));
+                        if (r.status === 419) throw Error('Sesi halaman habis (419). Muat ulang halaman lalu coba lagi.');
+                        if (r.status === 429) {
+                            const wait = r.headers.get('Retry-After');
+                            throw Error(wait ? `Terlalu sering mengirim klarifikasi. Tunggu ${wait} detik lalu coba lagi.` : 'Terlalu sering mengirim klarifikasi. Tunggu sebentar lalu coba lagi.');
+                        }
+                        throw Error(body.message || ('Gagal mengirim (' + r.status + ').'));
+                    })
+                    .catch(err => {
+                        isError = true;
+                        response = err?.message || 'Gagal mengirim. Periksa akses dan koneksi sebelum mencoba lagi.';
+                    })
+                    .finally(() => sending = false)
+                ">Kirim klarifikasi</button>
+                <p role="status" x-text="response" class="text-xs mt-2 font-medium" :class="isError ? 'text-rose-600' : 'text-emerald-700'"></p>
             </div>
             <button type="button" class="eduva-btn-primary mt-4" @click="location.reload()">Periksa akses kembali</button>
             <a href="{{ route('kelas.show', $quiz->course_id) }}" class="mt-4 inline-flex text-xs font-semibold text-primary hover:underline">Kembali ke kelas</a>

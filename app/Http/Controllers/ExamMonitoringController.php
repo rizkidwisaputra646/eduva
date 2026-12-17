@@ -21,7 +21,8 @@ class ExamMonitoringController extends Controller
         $session = $service->session($quiz);
         DB::transaction(function () use ($session, $service, $data) {
             $locked = ExamSession::lockForUpdate()->findOrFail($session->id);
-            abort_unless($locked->access_restriction && !$locked->submitted_at && !$locked->isExpired(0), 409);
+            abort_if(! $locked->access_restriction, 409, 'Sesi ujian tidak sedang dalam pembatasan akses.');
+            abort_if((bool) $locked->submitted_at, 409, 'Ujian sudah dikumpulkan sehingga klarifikasi tidak dapat dikirim.');
             $service->log($locked, 'STUDENT_NOTE', [
                 'event_metadata' => ['clarification' => $data['note']],
                 'counted' => false,
