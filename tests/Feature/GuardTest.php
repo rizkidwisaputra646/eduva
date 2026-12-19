@@ -22,7 +22,18 @@ class GuardTest extends TestCase
         $this->assertTrue($zip->open($file));
         try {
             $manifest = json_decode($zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame('1.4.0', $manifest['version']);
+            $this->assertSame('1.4.1', $manifest['version']);
+            $this->assertSame([16, 32, 48, 128], array_keys($manifest['icons']));
+            $this->assertSame([16, 32, 48], array_keys($manifest['action']['default_icon']));
+            foreach ($manifest['icons'] as $size => $icon) {
+                $image = getimagesizefromstring($zip->getFromName($icon));
+                $this->assertSame([$size, $size, IMAGETYPE_PNG], array_slice($image, 0, 3));
+                if ($size <= 48) {
+                    $this->assertSame($icon, $manifest['action']['default_icon'][$size]);
+                }
+            }
+            $this->assertStringContainsString('src="eduva.png"', $zip->getFromName($manifest['action']['default_popup']));
+            $this->assertSame(IMAGETYPE_PNG, getimagesizefromstring($zip->getFromName('eduva.png'))[2]);
             $this->assertSame(['storage', 'scripting'], $manifest['permissions']);
             $this->assertSame(['tabs'], $manifest['optional_permissions']);
             $this->assertSame(['sites.js', 'shield.js', 'bridge.js'], $manifest['content_scripts'][0]['js']);

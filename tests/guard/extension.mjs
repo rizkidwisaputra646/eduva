@@ -55,6 +55,7 @@ try {
     await page.waitForSelector('[data-guard=setup]');
     const popup = await browser.newPage();
     await popup.goto(sw.url().replace('worker.js','popup.html'));
+    assert(await popup.locator('header img[alt="EDUVA"]').evaluate(img => img.naturalWidth > 0));
     await page.bringToFront();
     await popup.waitForSelector('#power:enabled');
     await popup.evaluate(()=>document.querySelector('#power').click());

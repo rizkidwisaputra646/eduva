@@ -99,6 +99,9 @@ class GuardController extends Controller
         foreach (['sites.js', 'shield.js', 'bridge.js', 'worker.js', 'popup.html', 'popup.js'] as $name) {
             $zip->addFromString($name, str_replace('http://127.0.0.1:8000', $origin, file_get_contents($dir.$name)));
         }
+        foreach (array_unique(['eduva.png', ...$manifest['icons'], ...$manifest['action']['default_icon']]) as $name) {
+            abort_unless($zip->addFile($dir.$name, $name), 500);
+        }
         abort_unless($zip->close(), 500);
 
         return response()->download($file, 'EDUVA-Guard.zip')->deleteFileAfterSend();
@@ -120,7 +123,7 @@ class GuardController extends Controller
             'remaining' => $active ? $session->remaining_seconds : null,
             'count' => $active ? (int) $session->violation_count : 0,
             'limit' => ExamMonitoringService::policy($quiz)['threshold'],
-            'version' => '1.4.0',
+            'version' => '1.4.1',
             'reference' => $active ? $session->guardReference() : null,
         ]])->header('Cache-Control', 'no-store');
     }

@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
+    <x-site-icons />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>EDUVA — Belajar Lebih Cerdas. Mengajar Lebih Mudah.</title>
 
@@ -19,11 +20,8 @@
     <header class="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200/80 dark:border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 bg-primary rounded-xl flex items-center justify-center text-white shadow-xs">
-                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                    </div>
-                    <span class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white">EDUVA</span>
+                <a href="{{ url('/') }}" class="flex items-center">
+                    <x-application-logo class="w-auto h-9" />
                 </a>
 
                 <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
@@ -131,8 +129,7 @@
                     <!-- Mini Sidebar -->
                     <div class="hidden md:block md:col-span-3 xl:hidden bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5">
                         <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
-                            <div class="w-6 h-6 rounded-lg bg-primary flex items-center justify-center text-white text-xs font-bold">E</div>
-                            <span class="text-xs font-bold text-slate-800">EDUVA LMS</span>
+                            <x-application-logo class="w-auto h-6 max-w-full" />
                         </div>
                         <div class="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-primary-50 text-primary-700 text-xs font-semibold">
                             <i data-lucide="home" class="w-3.5 h-3.5"></i><span>Dashboard</span>
@@ -377,10 +374,9 @@
     <!-- 8. Footer -->
     <footer class="bg-slate-50 border-t border-slate-200 py-8 mt-auto">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
-            <div class="flex items-center gap-2">
-                <div class="w-6 h-6 bg-primary rounded-lg flex items-center justify-center text-white font-bold text-xs">E</div>
-                <span class="font-bold text-slate-800">EDUVA LMS</span>
-                <span>&bull; Platform Pembelajaran Terpadu</span>
+            <div class="flex flex-col sm:flex-row items-center gap-3">
+                <x-application-logo class="w-auto h-7" />
+                <span>Platform Pembelajaran Terpadu</span>
             </div>
             <p>&copy; {{ date('Y') }} EDUVA. Seluruh hak cipta dilindungi.</p>
         </div>

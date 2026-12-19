@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <x-site-icons />
     <title>Rekapitulasi Tugas — {{ $assignment->title }}</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11px; color: #111; margin: 20px; }
@@ -32,6 +33,7 @@
     </div>
 
     <div class="header">
+        <x-application-logo width="96" style="margin-bottom: 6px" />
         <h1>REKAPITULASI PENGUMPULAN & PENILAIAN TUGAS</h1>
         <p>LMS EDUVA — PLATFORM PEMBELAJARAN TERPADU</p>
     </div>

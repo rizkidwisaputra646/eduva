@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
+    <x-site-icons />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -27,11 +28,9 @@
         <!-- Sidebar -->
         <aside id="navigation" aria-label="Navigasi utama" x-ref="navigation" x-cloak :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full', compact && 'is-compact']" class="fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 flex flex-col shadow-lg lg:shadow-none">
             <div class="flex items-center justify-between h-16 px-5 border-b border-slate-200/80 dark:border-slate-800">
-                <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white font-bold text-base shadow-xs">
-                        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                    </div>
-                    <span class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">EDUVA</span>
+                <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}" class="flex items-center">
+                    <x-application-logo class="sidebar-wordmark w-auto h-8" />
+                    <x-application-logo mark class="sidebar-mark hidden w-7 h-7" />
                 </a>
                 <div class="flex items-center gap-1">
                     <button
@@ -225,10 +224,9 @@
         <div class="min-w-0 flex-1 flex flex-col overflow-hidden">
             <!-- Mobile Topbar -->
             <header class="bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 lg:hidden flex items-center justify-between h-16 px-4">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white font-bold">E</div>
-                    <span class="font-bold text-lg text-slate-900 dark:text-white">Eduva</span>
-                </div>
+                <a href="{{ Auth::user()->role === 'admin' ? route('admin.dashboard') : route('dashboard') }}">
+                    <x-application-logo class="w-auto h-8" />
+                </a>
                 <div class="flex items-center gap-2">
                     <button
                         type="button"

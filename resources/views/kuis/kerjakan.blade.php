@@ -9,6 +9,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
+    <x-site-icons />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Mengerjakan Ujian: {{ $quiz->title }} - EDUVA</title>
@@ -64,9 +65,7 @@
     <!-- ================= 1. KARTU PERSIAPAN MULAI UJIAN ================= -->
     <div class="max-w-2xl mx-auto py-10 px-4 flex-1 flex items-center" x-show="!started" x-cloak>
         <div class="bg-white p-7 sm:p-10 rounded-2xl shadow-card text-center border border-slate-200/80 w-full">
-            <div class="w-16 h-16 bg-primary-50 text-primary rounded-2xl flex items-center justify-center mx-auto mb-5">
-                <i data-lucide="shield-check" class="w-8 h-8"></i>
-            </div>
+            <x-application-logo class="h-9 w-auto mx-auto mb-5" />
 
             <h2 class="text-2xl font-bold text-slate-900 mb-1.5">{{ $quiz->title }}</h2>
             <p class="text-xs text-slate-500 mb-6">{{ $quiz->course->title ?? '' }} &bull; {{ $quiz->questions->count() }} Butir Soal</p>
@@ -177,9 +176,7 @@
         <header class="sm:sticky sm:top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 py-3 px-4 sm:px-8">
             <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex min-w-0 items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
-                        <i data-lucide="file-text" class="w-4 h-4"></i>
-                    </div>
+                    <x-application-logo mark class="w-8 h-8 shrink-0" />
                     <div class="min-w-0">
                         <h3 class="font-bold text-sm text-slate-900 line-clamp-1">{{ $quiz->title }}</h3>
                         <div class="flex items-center gap-2 text-[11px] text-slate-500">

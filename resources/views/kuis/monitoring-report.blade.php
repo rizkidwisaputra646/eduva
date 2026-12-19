@@ -1,4 +1,7 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan pengawasan {{ $quiz->title }}</title><style>body{font:13px Arial;color:#263445;margin:30px}table{border-collapse:collapse;width:100%;margin:20px 0}td,th{border:1px solid #ccc;padding:6px;text-align:left}@media print{button{display:none}}</style></head><body>
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<x-site-icons />
+<title>Laporan pengawasan {{ $quiz->title }}</title><style>body{font:13px Arial;color:#263445;margin:30px}table{border-collapse:collapse;width:100%;margin:20px 0}td,th{border:1px solid #ccc;padding:6px;text-align:left}@media print{button{display:none}}</style></head><body>
+<x-application-logo width="110" style="display:block;margin-bottom:12px" />
 <button onclick="window.print()">Cetak / Simpan PDF</button><h1>Pengawasan: {{ $quiz->title }}</h1><p>{{ $quiz->course->title }} • Guru: {{ $quiz->course->teacher->name }} • Dibuat {{ now()->toIso8601String() }}</p>
 <p>Guru perlu meninjau konteks kejadian. Pintasan layar tidak membuktikan tangkapan atau rekaman berhasil. Tercatat {{ $logs->count() }} kejadian dan {{ $logs->where('counted',true)->count() }} insiden yang dihitung.</p>
 <h2>Ringkasan sesi</h2><table><tr><th>Siswa</th><th>Percobaan</th><th>Attempt ID</th><th>Mulai</th><th>Status</th><th>Alasan selesai</th><th>Insiden</th></tr>@foreach($sessions as $s)<tr><td>{{ $s->user->name }}</td><td>{{ $s->attempt_number }}</td><td>{{ $s->id }}</td><td>{{ $s->started_at }}</td><td>{{ $s->status }}{{ $s->access_restriction ? ' ('.$s->access_restriction.')' : '' }}</td><td>{{ $s->completion_reason }}</td><td>{{ $s->violation_count }}</td></tr>@endforeach</table>

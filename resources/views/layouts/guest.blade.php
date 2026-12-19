@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
+    <x-site-icons />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -20,11 +21,8 @@
     <!-- Left: Branding & Educational Visual (Hidden on mobile) -->
     <div class="hidden lg:flex lg:w-[46%] flex-col justify-between bg-slate-900 text-white p-12 relative overflow-hidden">
         <div class="relative z-10">
-            <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white shadow-sm">
-                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                </div>
-                <span class="font-extrabold text-xl tracking-tight">EDUVA</span>
+            <a href="{{ url('/') }}" class="inline-flex">
+                <x-application-logo inverse class="w-auto h-11" />
             </a>
         </div>
 
@@ -72,11 +70,8 @@
 
         <div class="w-full max-w-md">
             <div class="text-center lg:hidden mb-7">
-                <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-xs">
-                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                    </div>
-                    <span class="font-extrabold text-2xl text-slate-900 dark:text-white tracking-tight">EDUVA</span>
+                <a href="{{ url('/') }}" class="inline-flex">
+                    <x-application-logo class="w-auto h-10" />
                 </a>
             </div>
 

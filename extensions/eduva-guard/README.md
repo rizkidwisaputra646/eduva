@@ -1,6 +1,6 @@
 # EDUVA Guard untuk Chrome desktop
 
-Ekstensi Manifest V3 versi 1.4.0 ini digunakan bersama aplikasi Laravel di repositori yang sama.
+Ekstensi Manifest V3 versi 1.4.1 ini digunakan bersama aplikasi Laravel di repositori yang sama.
 Siswa cukup memasang ekstensi Chrome. Tidak ada aplikasi pendamping atau izin tambahan untuk mengakses perangkat.
 Versi pengembangan memakai Chrome 116 atau lebih baru dan pemasangan manual.
 Gunakan HTTPS pada server sekolah. Untuk pengembangan lokal, jalankan EDUVA di
@@ -55,7 +55,7 @@ Izin scripting digunakan saat tombol daya ditekan untuk menghubungkan tab ujian 
   Entri ini tidak menambah hitungan pelanggaran. Guru meninjau konteksnya.
 - Tiga insiden yang dihitung mengunci sesi. Guru dapat membuka kembali akses.
   Tombol mulai membutuhkan koneksi langsung ke ekstensi dan bukti sekali
-  pakai yang berlaku lima detik. Gunakan versi 1.4.0 untuk pelindung soal.
+  pakai yang berlaku lima detik. Pelindung soal tersedia mulai versi 1.4.0.
   Ketika Chrome memutus port ekstensi, soal langsung disembunyikan dan
   akses dicabut di server. Timer tetap berjalan dan draf tetap tersimpan.
   Jika sinyal putus tidak diterima, halaman memeriksa respons port setiap

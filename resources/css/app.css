@@ -6,6 +6,13 @@
   display: none !important;
 }
 
+html.dark .eduva-logo,
+.eduva-logo-inverse {
+  --logo-leaf: #bcd5b7;
+  --logo-fold: #8bb08a;
+  --logo-text: #f5f3eb;
+}
+
 :root {
   --surface-soft: 246 246 243;
   --surface-tint: 235 236 231;
@@ -605,8 +612,9 @@ html.dark .ai-markdown a {
 /* Keep the mobile drawer full width regardless of the desktop preference. */
 @media (min-width: 1024px) {
   #navigation.is-compact { width: 5rem; flex-shrink: 0; }
-  .is-compact > div:first-child { padding: 0; justify-content: center; }
-  .is-compact > div:first-child > a,
+  .is-compact > div:first-child { padding: .5rem 0; height: auto; flex-direction: column; gap: .25rem; }
+  .is-compact .sidebar-wordmark { display: none; }
+  .is-compact .sidebar-mark { display: block; }
   .is-compact .sidebar-links button :is(span, kbd),
   .is-compact > div:last-child .ml-3 { display: none; }
   .is-compact .sidebar-links > p { font-size: 0; line-height: 0; border-top: 1px solid var(--eduva-border); }
