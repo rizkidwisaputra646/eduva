@@ -434,7 +434,7 @@
                                                     @elseif($isOverdue)
                                                         <span class="inline-flex items-center gap-1 text-[10px] font-medium text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded">
                                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                                            Terlewat ({{ $item->deadline->format('d M, H:i') }})
+                                                            Terlewat ({{ $item->deadline->copy()->setTimezone('Asia/Jakarta')->format('d M, H:i') }})
                                                         </span>
                                                     @elseif($isApproaching)
                                                         <span class="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
@@ -444,7 +444,7 @@
                                                     @else
                                                         <span class="inline-flex items-center gap-1 text-[10px] font-medium text-gray-500 bg-slate-50 border border-gray-200 px-1.5 py-0.2 rounded">
                                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                                            {{ $item->deadline->format('d M, H:i') }}
+                                                            {{ $item->deadline->copy()->setTimezone('Asia/Jakarta')->format('d M, H:i') }}
                                                         </span>
                                                     @endif
                                                 @endif
@@ -723,10 +723,10 @@
                                         @endif
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-500">
                                             @if($item->start_time)
-                                                <div>Waktu Mulai: <strong class="text-gray-800">{{ $item->start_time->format('d M Y, H:i') }} WIB</strong></div>
+                                                <div>Waktu Mulai: <strong class="text-gray-800">{{ $item->start_time->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</strong></div>
                                             @endif
                                             @if($item->deadline)
-                                                <div>Batas Pengerjaan: <strong class="text-rose-600">{{ $item->deadline->format('d M Y, H:i') }} WIB</strong></div>
+                                                <div>Batas Pengerjaan: <strong class="text-rose-600">{{ $item->deadline->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</strong></div>
                                             @endif
                                         </div>
                                         @if((config('exam.guard') || $item->detect_tab_switch))
@@ -757,7 +757,7 @@
                                         @endif
                                         <div class="text-xs text-gray-500">
                                             @if($item->deadline)
-                                                <span>Tenggat Pengumpulan: <strong class="text-rose-600">{{ $item->deadline->format('d M Y, H:i') }} WIB</strong></span>
+                                                <span>Tenggat Pengumpulan: <strong class="text-rose-600">{{ $item->deadline->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</strong></span>
                                             @endif
                                         </div>
                                         <div class="pt-1 flex items-center gap-2">
@@ -944,8 +944,12 @@
                                                 @endif
 
                                                 <div>
-                                                    <label class="block font-semibold text-gray-700 mb-1">Tenggat Waktu</label>
-                                                    <input type="datetime-local" name="deadline" value="{{ $item->deadline ? $item->deadline->format('Y-m-d\TH:i') : '' }}" class="w-full rounded-lg border-gray-300 focus:border-primary text-xs">
+                                                    <label class="block font-semibold text-gray-700 mb-1">Waktu Mulai (WIB)</label>
+                                                    <input type="datetime-local" name="start_time" value="{{ $item->start_time?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i') }}" class="w-full rounded-lg border-gray-300 focus:border-primary text-xs">
+                                                </div>
+                                                <div>
+                                                    <label class="block font-semibold text-gray-700 mb-1">Tenggat Waktu (WIB)</label>
+                                                    <input type="datetime-local" name="deadline" value="{{ $item->deadline?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i') }}" class="w-full rounded-lg border-gray-300 focus:border-primary text-xs">
                                                 </div>
                                                 @if($item->activity_type === 'quiz')
             <p class="eduva-card p-4 text-sm">EDUVA Guard wajib di Chrome desktop. Layar penuh dan pembatasan clipboard aktif. Tiga pelanggaran mengunci ujian sampai guru meninjau.</p>

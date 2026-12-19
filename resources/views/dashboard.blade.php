@@ -141,7 +141,7 @@
                                         @if($task->deadline)
                                         <div class="mt-1.5 flex items-center gap-1 text-[11px] font-medium {{ $task->deadline < now() ? 'text-rose-600' : 'text-amber-700' }}">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                            <span>Tenggat: {{ $task->deadline->format('d M Y, H:i') }} WIB</span>
+                                            <span>Tenggat: {{ $task->deadline->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</span>
                                         </div>
                                         @endif
                                     </div>

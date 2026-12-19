@@ -68,6 +68,25 @@ class EduvaRedesignAndExamFeaturesTest extends TestCase
         $login->assertStatus(200);
         $login->assertSee('Masuk ke Portal EDUVA');
         $login->assertSee('NIM / NIP / ID Pengguna');
+
+        foreach ([$landing, $login] as $page) {
+            $page->assertSee('aria-label="EDUVA"', false)
+                ->assertSee(asset('favicon.ico'))
+                ->assertSee(asset('apple-touch-icon.png'));
+        }
+    }
+
+    public function test_exam_schedule_is_displayed_and_edited_in_jakarta_time(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-19 05:20:00', 'UTC'));
+        $this->quiz->update(['start_time' => '2026-12-19 05:14:00', 'deadline' => '2026-12-19 08:14:00']);
+
+        $this->actingAs($this->student)->get('/dashboard')->assertOk()->assertSee('19 Dec 2026, 15:14 WIB');
+        $this->get("/kelas/{$this->course->id}")->assertOk()
+            ->assertSee('19 Dec 2026, 12:14 WIB')->assertSee('19 Dec 2026, 15:14 WIB');
+        $this->actingAs($this->teacher)->get("/kelas/{$this->course->id}")->assertOk()
+            ->assertSee('name="start_time" value="2026-12-19T12:14"', false)
+            ->assertSee('name="deadline" value="2026-12-19T15:14"', false);
     }
 
     public function test_teacher_and_student_media_upload_and_authorization(): void
